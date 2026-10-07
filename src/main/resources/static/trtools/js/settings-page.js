@@ -15,10 +15,8 @@
   }
 
   function syncThemeSwatches() {
-    // 显示用户自己的选择；节日强制主题期间给出提示
+    // 显示用户自己的选择（节日强制主题期间也显示自己选的）
     var th = I.getChosenTheme ? I.getChosenTheme() : I.getTheme();
-    var hint = document.getElementById("themeForceHint");
-    if (hint) hint.hidden = !I.forcedTheme;
     document.querySelectorAll("#themeSwatches .settingsSwatch").forEach(function (b) {
       var on = b.getAttribute("data-theme") === th;
       b.setAttribute("aria-pressed", on ? "true" : "false");

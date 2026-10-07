@@ -7,14 +7,15 @@
 
   var THEME_KEY = "trtools.theme";
   var THEME_CHOSEN_KEY = "trtools.themeChosen";
-  var THEME_RE = /^(national|emerald|ocean|violet|amber|rose|teal)$/;
-  // 默认主题：临时为“国庆”。
-  var DEFAULT_THEME = "national";
-  // 节日期间强制使用的主题（为空则不强制）。节后改为 "" 即可恢复用户自己的选择。
-  var FORCE_THEME = "national";
+  var THEME_RE = /^(emerald|ocean|violet|amber|rose|teal)$/;
+  // 默认主题
+  var DEFAULT_THEME = "emerald";
+  // 节日期间强制使用的主题（为空则不强制）。节日主题样式写在 trthemes.css，并加入 THEME_RE。
+  var FORCE_THEME = "";
 
   // 用户自己选择（或默认）的主题，不受强制影响。
   // 只有在设置页手动选择过（themeChosen=1）才使用存储值；旧版会自动把 emerald 写入存储，故视为未选择。
+  // 存储值不在主题列表中（例如已下线的节日主题）时回到默认主题。
   function chosen() {
     try {
       var v = localStorage.getItem(THEME_KEY);

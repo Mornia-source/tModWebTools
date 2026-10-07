@@ -1,5 +1,5 @@
 // tModWebTools 站点文案：localStorage trtools.lang = zh-CN | en | es（西语词条见 i18n-es.js，先于本文件加载）
-// 主题：trtools.theme = national|emerald|ocean|violet|amber|rose|teal（由设置页写入）；判定逻辑见 page-boot.js
+// 主题：trtools.theme = emerald|ocean|violet|amber|rose|teal（由设置页写入）；判定逻辑见 page-boot.js
 (function () {
   "use strict";
 
@@ -8,7 +8,7 @@
   // 主题判定统一由 page-boot.js 的 window.TWT_THEME 提供（默认主题、节日强制主题都在那里改）
   var THEME = window.TWT_THEME || {
     CHOSEN_KEY: "trtools.themeChosen",
-    RE: /^(national|emerald|ocean|violet|amber|rose|teal)$/,
+    RE: /^(emerald|ocean|violet|amber|rose|teal)$/,
     DEFAULT: "emerald",
     FORCE: "",
     chosen: function () { return "emerald"; },
@@ -173,8 +173,6 @@
     "settings.langEn": "English",
     "settings.langEs": "Español",
     "settings.themeTitle": "主题色",
-    "settings.themeNational": "国庆",
-    "settings.themeForced": "国庆期间全站统一使用国庆主题；在这里选择的主题会保存，节后自动生效。",
     "settings.themeEmerald": "翠绿",
     "settings.themeOcean": "海蓝",
     "settings.themeViolet": "紫罗兰",
@@ -695,8 +693,6 @@
     "settings.langEn": "English",
     "settings.langEs": "Español",
     "settings.themeTitle": "Theme color",
-    "settings.themeNational": "National Day",
-    "settings.themeForced": "During the National Day holiday the site uses the National Day theme; the theme you pick here is saved and applies afterwards.",
     "settings.themeEmerald": "Emerald",
     "settings.themeOcean": "Ocean",
     "settings.themeViolet": "Violet",
