@@ -16,6 +16,8 @@ window.__TWT_ES = {
   "nav.armor": "ArmorHelper",
   "meta.titleNpcFrames": "Generador de fotogramas NPC — tModWebTools",
   "nav.npcFrames": "Generador de fotogramas NPC",
+  "nav.imageOpacity": "Opacidad de imagen",
+  "meta.titleImageOpacity": "Opacidad de imagen — tModWebTools",
   "nav.badgeNewTool": "Nuevo",
   "npcf.h1": "Generador de fotogramas NPC",
   "nav.sprite": "SpriteTransform",

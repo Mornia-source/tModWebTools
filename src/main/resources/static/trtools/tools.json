@@ -9,6 +9,7 @@
   {"key": "oggconvert", "page": "oggconvert"},
   {"key": "tmodunpacker", "page": "tmodunpacker"},
   {"key": "xnbcompiler", "page": "xnbcompiler"},
+  {"key": "imageopacity", "page": "imageopacity"},
   {"key": "asepriteplugin", "page": "aseprite-plugin"},
   {"key": "stats", "page": "stats"},
   {"key": "settings", "page": "settings"}

@@ -60,6 +60,7 @@
     "meta.titleTexture": { zh: "物块生成器 — tModWebTools", en: "TextureSplitter — tModWebTools", es: "TextureSplitter — tModWebTools" },
     "meta.titleAseprite": { zh: "Aseprite 插件 — tModWebTools", en: "Aseprite extension — tModWebTools", es: "Extensión de Aseprite — tModWebTools" },
     "meta.titleEffectEditor": { zh: "特效编辑生成器 1.4.4 — tModWebTools", en: "Effect Editor & Generator 1.4.4 — tModWebTools", es: "Editor y generador de efectos 1.4.4 — tModWebTools" },
+    "meta.titleImageOpacity": { zh: "图片不透明度调整 — tModWebTools", en: "Image opacity — tModWebTools", es: "Opacidad de imagen — tModWebTools" },
     "meta.titleXnbCompiler": { zh: "XNB 编译器 — tModWebTools", en: "XNB Compiler — tModWebTools", es: "Compilador XNB — tModWebTools" }
   };
 
