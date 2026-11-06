@@ -540,7 +540,7 @@ ret += tex2D(uImage0, noiseCoords2) * color2;</code></pre>
 <p>刀光版本更进一步：<code>colorTex(c.r * z, 0.5)</code>，<b>把寿命也乘进色带坐标里</b>。刀光刚出现时 z = 1，亮的地方查到色带的亮端（接近白色）；随着 z 变小，同样亮的地方会依次查到黄、红、暗红。所以刀光淡出的时候，<b>颜色也在跟着冷下来</b>，而不只是变透明。下面切到最后一个 Pass，拖“z”看看。</p>
 <div class="demo" data-demo="mTrail"></div>
 <ul>
-<li>点上面的预设（红 / 青 / 粉 / 血 / 黄 / 天顶）：同一套形状，配色立刻换掉。这些色带是按颜色名字大致画的，不是原图。</li>
+<li>点上面的预设（红 / 青 / 粉 / 血 / 黄 / 金紫）：同一套形状，配色立刻换掉。这些色带是按颜色名字大致画的，不是原图。</li>
 <li>Pass 选“彩虹拖尾”：颜色图的坐标不再是亮度，而是 <code>x + t*0.5</code>，彩虹就顺着拖尾滚动；再加 0.7 倍的形状图当白色高光。</li>
 <li>把“静态叠加图强度”拖到 0：尾端的固定花纹消失，拖尾更像纯粹的流光。</li>
 </ul>
@@ -646,21 +646,6 @@ sb.End();      // 然后恢复调用者需要的批次状态</code></pre>
 搭配：独立壳面遮罩；细亮边；低亮度外晕
 验收：小尺寸无明显接缝，缩小后仍有中尺度纹理</code></pre>
 <p>第一轮建议只做四张基础图：柔和的遮罩、可平铺的低频噪声、带方向的流纹、横截面渐变。能分别说清每一张是干什么的，再去扩展更多，别一上来就贪多。</p>
-<h3>10.5 去哪里抄：按技术分类的本机参考</h3>
-<div class="tw"><table>
-<tr><th>技术</th><th>去哪里看</th></tr>
-<tr><td>灰度噪声素材（可直接研究的图）</td><td>灵灾 <code>ExtraTextures/GreyscaleGradients/</code>、<code>WorleyNoise.png</code>；星河 <code>Assets/Noise/</code>（ElectricNoise、PerlinNoise、ShatteredNoise、SwirlyNoiseLooping…）；森罗万象 <code>常用贴图资源/</code>（纹理图、拖尾图、扭曲图…）</td></tr>
-<tr><td>溶解 / 阈值</td><td>灵灾 <code>Effects/Dissolve.fx</code>、<code>DoGDisintegration.fx</code>；TLTOWD <code>CorpseSignal.fx</code>、<code>ShieldShell.fx</code></td></tr>
-<tr><td>裂纹 / 进度图</td><td>星河 <code>Effects/Source/MagmaCracks.fx</code>、<code>OnyxCracks.fx</code>；灵灾 <code>DoGRealityCrackShader.fx</code></td></tr>
-<tr><td>气体 / 域扭曲 / 流动</td><td>TLTOWD <code>QiGas.fx</code>、<code>PlasmaOrb.fx</code>；星河 <code>NavierStokes.fx</code>、<code>MoltenForm.fx</code>；灵灾 <code>DoGBackgroundFogShader.fx</code>、<code>DoGDistortionWindsShader.fx</code>；森罗万象 <code>火焰着色器*.fx</code>、<code>综合火焰着色器*.fx</code></td></tr>
-<tr><td>拖尾 / 刀光 / 彩虹激光 / 火焰 / 漩涡（亮度当色带坐标）</td><td>MEAC <code>Effects/Trail.fx</code>、<code>KnifeLight.fx</code>、<code>ZenithSwordTrail.fx</code>、<code>RainbowLaser.fx</code>、<code>Fire.fx</code>、<code>Vortex.fx</code>、<code>AlphaDissolve.fx</code>、<code>Colorize.fx</code>（本机 <code>ModSources/dnSpy/MEAC/</code>）</td></tr>
-<tr><td>刀光</td><td>错数螺线 <code>Effects/ShaderSwooshEffectUL.fx</code>、<code>ShaderSwooshEffectEX.fx</code>、<code>AirDistortEffect.fx</code>（刀光的空气扭曲）；TLTOWD <code>HolyKatanaTrail.fx</code>；森罗万象 <code>常用贴图资源/刀光图</code>、<code>剑气图</code></td></tr>
-<tr><td>机关 / Boss 护盾</td><td>星河 <code>MoonstoneRunes.fx</code>、<code>BrainShield.fx</code>、<code>NPCBarrier.fx</code>、<code>ThinkerBody.fx</code>、<code>MoonFireAura.fx</code></td></tr>
-<tr><td>拖尾 / 激光</td><td>灵灾 <code>ArtemisLaserShader.fx</code>、<code>BreachLaser</code> 系列（星河）、<code>LightningTrail.fx</code>；TLTOWD <code>LaserBeam.fx</code>、<code>HolyKatanaTrail.fx</code></td></tr>
-<tr><td>色带 / 渐变</td><td>星河 <code>PaletteCorrection.fx</code>、<code>GradientDistortion.fx</code>；森罗万象 <code>彩色渐变.fx</code></td></tr>
-<tr><td>屏幕扭曲</td><td>森罗万象 <code>KScreen0.fx</code>；星河 <code>DistortionPulse.fx</code>、<code>DistortSprite.fx</code>；灵灾 <code>BasicTextureDistortionShader.fx</code></td></tr>
-</table></div>
-<p>这些原版贴图只用来在本机做研究参考，<b>不要复制进自己的仓库，也不要发布</b>；本页的示例图全部是程序生成的，需要的时候用同样的思路自己画、自己算就行。</p>
 <div class="callout ok"><b class="h">一页纸配方</b>
 ① 先想清楚：“形状”和“质感”要分开，形状用 SDF 遮罩，质感用噪声。② 挑一种噪声：云状、颗粒、细胞、拉伸、脊状，看你想要什么味道。③ 用阈值（侵蚀 / 溶解 / 时间图）或者偏移（域扭曲 / 位移）把噪声用起来。④ 用色带上色，最亮的一头留白。⑤ 输出时，发光就用预乘加法，有遮挡关系就用 AlphaBlend。⑥ 接进游戏：Wrap / Clamp 别弄反，用 Immediate 批次，用完恢复状态。
 </div>
