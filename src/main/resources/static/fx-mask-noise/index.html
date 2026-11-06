@@ -1,0 +1,680 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#ffffff">
+<title>特效遮罩·噪声·流纹图实战教程</title>
+<style>
+:root{color-scheme:light;--bg:#f6f8fc;--panel:#fff;--panel2:#eef2f9;--line:#d5dcec;--tx:#1b2233;--dim:#5a6580;--ac:#0b6fc2;--ac2:#c7284a;--code:#f0f3fa;--ok:#1f8a54}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.75 "Microsoft YaHei",system-ui,sans-serif;overflow-x:hidden}
+header.top{padding:40px 16px 24px;max-width:980px;margin:0 auto}
+header.top h1{margin:0 0 8px;font-size:clamp(26px,5vw,38px);line-height:1.25}
+header.top p{margin:6px 0;color:var(--dim)}
+nav.toc{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
+nav.toc div{max-width:980px;margin:0 auto;padding:8px 16px;display:flex;gap:6px;overflow-x:auto;white-space:nowrap;align-items:center}
+nav.toc a{color:var(--dim);text-decoration:none;font-size:14px;padding:3px 10px;border:1px solid var(--line);border-radius:99px}
+nav.toc a:hover{color:var(--tx);border-color:var(--ac)}
+nav.toc button{margin-left:auto;flex:none}
+main{max-width:980px;margin:0 auto;padding:0 16px 80px}
+section{padding-top:36px}
+h2{font-size:clamp(22px,4vw,28px);margin:0 0 6px;padding-bottom:8px;border-bottom:2px solid var(--line)}
+h2 small{color:var(--dim);font-weight:400;font-size:.6em;margin-left:8px}
+h3{font-size:19px;margin:28px 0 6px;color:var(--ac)}
+p{margin:10px 0}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{background:var(--code);padding:1px 6px;border-radius:5px;font:13.5px/1.5 Consolas,monospace;word-break:break-word}
+pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;font:13px/1.6 Consolas,monospace;margin:12px 0}
+pre code{background:none;padding:0;word-break:normal}
+.callout{border-left:4px solid var(--ac);background:var(--panel);padding:10px 14px;border-radius:0 10px 10px 0;margin:14px 0}
+.callout.warn{border-color:var(--ac2)}
+.callout.ok{border-color:var(--ok)}
+.callout b.h{display:block;margin-bottom:2px}
+.src{font-size:14px;color:var(--dim);background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:8px 12px;margin:10px 0}
+.src b{color:var(--tx)}
+.tw{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;min-width:520px;width:100%;font-size:14.5px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--panel2)}
+.demo{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin:16px 0;overflow:hidden}
+.demo .stage{position:relative;background:#05070b;display:flex;justify-content:center;padding:0}
+.demo canvas{display:block;width:100%;height:auto;image-rendering:auto}
+.demo .overlay{position:absolute;inset:0;display:grid;pointer-events:none}
+.demo .overlay div{display:flex;flex-direction:column;justify-content:flex-end;padding:5px 7px;font-size:12px;line-height:1.35;color:#fff;text-shadow:0 1px 3px #000,0 0 6px #000}
+.demo .overlay b{font-weight:600}
+.demo .overlay span{opacity:.8;font-size:11px}
+.panel{padding:12px 14px 14px}
+.ctrls{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px 18px}
+.row{display:flex;flex-direction:column;gap:2px;font-size:13.5px}
+.row .lab{color:var(--dim)}
+.row .inp{display:flex;align-items:center;gap:8px}
+.row input[type=range]{flex:1;min-width:0}
+.row output{min-width:44px;text-align:right;font:13px Consolas,monospace;color:var(--ac)}
+.row select{width:100%;background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:6px;padding:4px}
+.row input[type=color]{width:56px;height:26px;border:none;background:none;padding:0}
+.row small{color:var(--dim);font-size:12px;line-height:1.4}
+.tag{font-style:normal;font-size:11px;padding:0 6px;border-radius:99px;border:1px solid var(--line);margin-left:4px;white-space:nowrap}
+.t-u{color:var(--ok);border-color:var(--ok)}.t-c{color:#e6b450;border-color:#e6b450}.t-e{color:var(--dim)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button{background:var(--panel2);color:var(--tx);border:1px solid var(--line);border-radius:8px;padding:5px 12px;font:inherit;font-size:13.5px;cursor:pointer}
+button:hover{border-color:var(--ac)}
+button.preset{border-color:var(--ac);color:var(--ac)}
+.err{color:var(--ac2);padding:14px;white-space:pre-wrap;font-size:13px}
+.badge{display:inline-block;font-size:12px;padding:0 8px;border-radius:99px;background:var(--panel2);border:1px solid var(--line);color:var(--dim);margin-left:6px;vertical-align:middle}
+.part{margin:44px 0 -10px;padding:6px 14px;background:var(--panel2);border-left:4px solid var(--ac);border-radius:0 8px 8px 0;font-weight:600;font-size:17px}
+footer{max-width:980px;margin:0 auto;padding:0 16px 60px;color:var(--dim);font-size:14px}
+@media (max-width:600px){body{font-size:15px}.ctrls{grid-template-columns:1fr}.demo .overlay div{font-size:10px}.demo .overlay span{display:none}}
+
+/* ───── 文档式版面（参照 WPS 文档 / 教程站）：顶栏 + 左侧目录 + 白色纸面；手机上目录是抽屉 ───── */
+body{background:#eceff5;line-height:1.8}
+.topbar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;height:46px;padding:0 14px;background:#fff;border-bottom:1px solid var(--line)}
+.topbar .tt{font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar button{flex:none}
+#menuBtn{font-size:18px;padding:2px 10px}
+.shell{display:grid;grid-template-columns:270px minmax(0,1fr);gap:0;max-width:1240px;margin:0 auto;align-items:start}
+.outline{position:sticky;top:46px;height:calc(100vh - 46px);overflow-y:auto;background:#f7f8fb;border-right:1px solid var(--line);padding:10px 0 30px}
+.otab{padding:6px 18px 10px;color:var(--ac);font-weight:600;border-bottom:2px solid var(--ac);margin:0 18px 8px;display:inline-block}
+.outline nav{display:flex;flex-direction:column}
+.outline a{display:block;color:var(--dim);text-decoration:none;font-size:14px;line-height:1.45;padding:5px 18px;border-left:3px solid transparent}
+.outline a:hover{color:var(--tx);background:#eef1f8}
+.outline a.lv0{font-weight:700;color:var(--tx);margin-top:10px;font-size:13.5px}
+.outline a.lv2{padding-left:34px;font-size:13px}
+.outline a.hide{display:none}
+.outline a.on{color:var(--ac);border-left-color:var(--ac);background:#e9f2fc}
+.paper{max-width:860px;width:100%;margin:18px auto 40px;background:#fff;border:1px solid var(--line);border-radius:6px;box-shadow:0 2px 14px rgba(30,40,70,.07);padding:34px 48px 60px}
+.paper section{padding-top:8px}
+.doc-title{font-size:clamp(26px,5vw,34px);margin:4px 0 6px;line-height:1.3}
+.meta{margin:2px 0;color:var(--dim);font-size:14px}
+.paper hr{border:none;border-top:1px solid var(--line);margin:18px 0}
+.paper .part{margin:36px 0 6px;padding:0 0 6px;background:none;border:none;border-bottom:3px solid var(--ac);border-radius:0;font-size:24px;font-weight:800;color:var(--tx)}
+.paper h2{margin-top:30px;font-size:22px;border-bottom:1px solid var(--line)}
+.paper h3{font-size:18px;color:var(--tx);margin:26px 0 6px;padding-left:10px;border-left:4px solid var(--ac)}
+#toTop{position:fixed;right:16px;bottom:18px;z-index:25;width:40px;height:40px;border-radius:50%;font-size:18px;padding:0;opacity:0;pointer-events:none;transition:opacity .2s;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18)}
+#toTop.show{opacity:1;pointer-events:auto}
+.scrim{display:none}
+footer{max-width:none;padding:0;margin-top:30px;border-top:1px solid var(--line);padding-top:14px}
+@media (max-width:900px){
+	.shell{display:block}
+	#menuBtn{display:inline-block}
+	.outline{position:fixed;z-index:40;top:0;left:0;bottom:0;height:auto;width:min(82vw,320px);transform:translateX(-102%);transition:transform .22s;box-shadow:4px 0 20px rgba(0,0,0,.2);padding-top:14px}
+	.shell.open .outline{transform:none}
+	.shell.open .scrim{display:block;position:fixed;z-index:35;inset:0;background:rgba(0,0,0,.35)}
+	.paper{margin:0;border:none;border-radius:0;box-shadow:none;padding:18px 16px 50px;max-width:none}
+	.paper .part{font-size:20px}
+	.paper h2{font-size:20px}
+}
+
+/* ───── 对齐 WPS 文档的观感：灰色外框 + 一整块白色文档区，正文段首缩进 2 字符，标题朴素加粗 ───── */
+body{background:#f1f2f5;color:#1f2329;font-size:16px;line-height:1.75}
+.topbar{margin:8px 8px 0;border:none;border-radius:10px 10px 0 0;background:#fff;height:44px;border-bottom:1px solid #eceef2}
+.shell{max-width:none;margin:0 8px 8px;background:#fff;border-radius:0 0 10px 10px;grid-template-columns:260px minmax(0,1fr);min-height:calc(100vh - 60px)}
+.outline{background:#fff;border-right:none;top:52px;height:calc(100vh - 60px);padding:8px 8px 30px 14px}
+.otab{margin:0 8px 6px;padding:4px 4px 8px;font-size:13px;border-bottom:none;color:#1f2329;font-weight:600}
+.outline a{font-size:13px;color:#4e5969;padding:5px 10px;border-left:none;border-radius:4px}
+.outline a:hover{background:#f2f3f5;color:#1f2329}
+.outline a.lv0{margin-top:8px;font-weight:600;color:#1f2329;font-size:13px}
+.outline a.lv2{padding-left:28px;font-size:12.5px}
+.outline a.on{background:none;color:#1677ff;font-weight:600}
+.paper{max-width:780px;margin:0 auto;border:none;border-radius:0;box-shadow:none;padding:26px 32px 80px;background:#fff}
+.doc-title{font-size:32px;font-weight:800;margin:0 0 10px}
+.meta{color:#86909c}
+.paper hr{border-top:1px solid #e5e6eb}
+.paper .part{margin:38px 0 10px;padding:0;border:none;font-size:26px;font-weight:800}
+.paper h2{margin:30px 0 8px;padding:0;border:none;font-size:22px;font-weight:700}
+.paper h2 small{font-weight:400}
+.paper h3{margin:22px 0 6px;padding:0;border:none;font-size:18px;font-weight:700;color:#1f2329}
+.paper section>p,.paper>p{text-indent:2em;margin:8px 0}
+.paper section>p.meta,.paper>p.meta{text-indent:0}
+.paper li{margin:3px 0}
+.paper a{color:#1677ff}
+.paper code{background:#f2f3f5;color:#1f2329}
+.callout{border-left:3px solid #1677ff;background:#f4f8ff;border-radius:2px}
+.callout.warn{border-left-color:#f53f3f;background:#fff5f5}
+.callout.ok{border-left-color:#00b42a;background:#f2fbf4}
+.src{background:#f7f8fa;border:1px solid #e5e6eb;border-style:solid}
+@media (max-width:900px){
+	body{background:#fff}
+	.topbar{margin:0;border-radius:0}
+	.shell{margin:0;border-radius:0}
+	.paper{padding:16px 16px 50px;max-width:none}
+	.outline{top:0;height:auto;padding-top:14px}
+	.paper section>p,.paper>p{text-indent:2em}
+}
+
+/* ───── 目录树 / 状态栏 ───── */
+.ohead{display:flex;align-items:center;justify-content:space-between;padding:0 6px 4px 0}
+.ohead button{border:none;background:none;font-size:16px;color:#86909c;padding:2px 8px;cursor:pointer}
+.otab{display:inline-block}
+.orow{display:flex;align-items:flex-start;gap:2px;border-radius:4px}
+.orow.hide{display:none}
+.orow .caret{flex:none;width:16px;text-align:center;color:#86909c;font-size:11px;line-height:26px;cursor:pointer;user-select:none}
+.orow a{flex:1;display:block;padding:4px 8px 4px 2px;border-left:none}
+.orow.lv1{padding-left:10px}.orow.lv2{padding-left:26px}
+.orow.on a{color:#1677ff;font-weight:600}
+.orow:hover{background:#f2f3f5}
+.outline a.lv0,.outline a.lv2{padding-left:2px;margin:0;font-size:inherit}
+.orow.lv0{margin-top:6px;font-weight:600}
+.shell.nooutline{grid-template-columns:0 minmax(0,1fr)}
+.shell.nooutline .outline{display:none}
+.topbar .ro{font-size:12px;color:#86909c;background:#f2f3f5;border-radius:4px;padding:1px 8px;flex:none}
+.status{position:fixed;right:18px;bottom:12px;z-index:26;display:flex;align-items:center;gap:6px;background:#fff;border:1px solid #e5e6eb;border-radius:8px;padding:3px 10px;font-size:12.5px;color:#4e5969;box-shadow:0 1px 6px rgba(0,0,0,.08)}
+.status button{border:none;background:none;padding:0 6px;font-size:15px;color:#4e5969;cursor:pointer}
+.status #zv{min-width:40px;text-align:center;cursor:pointer}
+#toTop{bottom:56px}
+.paper{font-size:calc(16px * var(--z, 1))}
+@media (max-width:900px){ #menuBtn{display:inline-block}.status{right:8px;bottom:8px;padding:2px 6px}.status #fsBtn{display:none} }
+
+/* ───── 加高顶栏 + 滚动条样式 ───── */
+html{scroll-padding-top:84px}
+.topbar{height:64px;padding:0 20px;gap:14px}
+.topbar .tt{font-size:18px;font-weight:700;letter-spacing:.5px}
+.topbar button{font-size:14px;padding:7px 14px;border-radius:8px}
+#menuBtn{font-size:20px;padding:6px 12px}
+.topbar .ro{font-size:13px;padding:2px 10px}
+.shell{min-height:calc(100vh - 80px)}
+.outline{top:72px;height:calc(100vh - 80px)}
+.status{bottom:14px}
+@media (max-width:900px){
+	html{scroll-padding-top:72px}
+	.topbar{height:56px;padding:0 12px;gap:8px}
+	.topbar .tt{font-size:16px}
+	.outline{top:0;height:auto}
+}
+/* Chromium / Safari 用 ::-webkit-scrollbar（圆角、悬停加深）；Firefox 用标准属性。Chrome 121+ 只要设了标准属性就会忽略 webkit 写法，所以分开 */
+@supports not selector(::-webkit-scrollbar){html{scrollbar-width:thin;scrollbar-color:#c4c9d4 #f1f2f5}.outline,.tw,pre{scrollbar-width:thin;scrollbar-color:#cfd3dc transparent}}
+::-webkit-scrollbar{width:12px;height:12px}
+::-webkit-scrollbar-track{background:#f1f2f5}
+::-webkit-scrollbar-thumb{background:#c4c9d4;border-radius:8px;border:3px solid #f1f2f5}
+::-webkit-scrollbar-thumb:hover{background:#9aa3b5}
+::-webkit-scrollbar-thumb:active{background:#1677ff}
+::-webkit-scrollbar-corner{background:#f1f2f5}
+.outline::-webkit-scrollbar{width:8px}
+.outline::-webkit-scrollbar-track{background:transparent}
+.outline::-webkit-scrollbar-thumb{background:#d5d9e1;border:2px solid #fff}
+.tw::-webkit-scrollbar,pre::-webkit-scrollbar{height:8px}
+.tw::-webkit-scrollbar-track,pre::-webkit-scrollbar-track{background:transparent}
+.tw::-webkit-scrollbar-thumb,pre::-webkit-scrollbar-thumb{background:#d0d4dc;border:2px solid transparent;background-clip:padding-box}
+
+.demo .hint{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:3;max-width:92%;background:rgba(10,14,24,.72);color:#fff;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:5px 14px;font-size:13px;cursor:pointer;backdrop-filter:blur(3px);animation:hintPulse 2.2s ease-in-out infinite}
+.demo .hint:hover{background:rgba(22,119,255,.85);border-color:#fff}
+.demo .hint:active{transform:translateX(-50%) scale(.96)}
+@keyframes hintPulse{0%,100%{box-shadow:0 0 0 0 rgba(255,255,255,.35)}50%{box-shadow:0 0 0 7px rgba(255,255,255,0)}}
+
+/* 桌面不要 ☰：收起目录后左侧出现一个小的 » 用来展开；手机仍用 ☰ 打开抽屉 */
+#menuBtn{display:none}
+#outOpen{display:none;position:fixed;left:14px;top:86px;z-index:20;width:30px;height:30px;padding:0;border-radius:50%;background:#fff;border:1px solid #e5e6eb;color:#4e5969;box-shadow:0 1px 6px rgba(0,0,0,.1);font-size:16px;cursor:pointer}
+.shell.nooutline #outOpen{display:block}
+@media (max-width:900px){ #menuBtn{display:inline-block} .shell.nooutline #outOpen{display:none} }
+</style>
+</head>
+<body>
+<div class="topbar">
+<button id="menuBtn" type="button" aria-label="打开目录">☰</button>
+<span class="tt">特效遮罩 · 噪声 · 流纹图</span>
+<span class="ro">只读</span>
+</div>
+<div class="shell">
+<aside class="outline" aria-label="目录"><div class="ohead"><span class="otab">目录</span><button id="outClose" type="button" title="收起目录">«</button></div><nav id="outlineList"></nav></aside>
+<div class="scrim" id="scrim"></div>
+<button id="outOpen" type="button" title="展开目录" aria-label="展开目录">»</button>
+
+<main class="paper">
+<h1 class="doc-title">特效遮罩 · 噪声 · 流纹图实战教程</h1>
+<p class="meta">2026/11/6 &nbsp;|&nbsp; 🔖 进阶 、绘制 、特效</p>
+<p class="meta">面向 tModLoader 的特效制作</p>
+<hr>
+<p><b>前置知识：</b>向量、三角函数；知道什么是纹理和 UV 坐标会更轻松。</p>
+<p>面向 tModLoader（FNA / XNA 着色器）特效制作者。为什么一堆看起来“乱七八糟”的黑白图喂给着色器，特效质感就上去了？怎样自己做出来、怎样接进游戏？</p>
+<div class="callout"><b class="h">特别提醒</b>本页的写法面向 tModLoader 使用的 FNA / XNA 着色器（HLSL，<code>ps_2_0</code> / <code>ps_3_0</code>）。网页里为了能实时调参，把它们移植成了 WebGL 的 GLSL，逻辑一一对应，函数名换成了 <code>fract / mix / clamp</code> 这一套。遇到看不懂的写法，先看“拆开来看”那几张中间图。</div>
+<p>全页每个示例都是<b>可以拖滑块的实时画面</b>：着色器是从真实项目的 HLSL 移植成 WebGL 的，参数默认值就是它们在游戏里实际用的值，点「复位为模组实际值」即可回到原样。噪声、遮罩全部程序生成，没有用任何外部图片。</p>
+<p>示例的着色器都移植自真实项目，每一节末尾的“参考实现”里写明了出处文件。<span class="badge">网页移植未与游戏逐像素比对：未实测</span></p>
+<hr>
+
+<div class="callout" style="margin-top:20px"><b class="h">怎么读这个页面</b>
+每个示例下面的控件标签有三种标记：<i class="tag t-u">模组 uniform</i> 是参考实现里真有的参数；<i class="tag t-c">模组里写死的常数</i> 在参考实现里是写死的数，这里开放出来让你体会它的作用；<i class="tag t-e">教学扩展</i> 是为了演示加的开关，游戏里没有。
+</div>
+
+<div class="part">第一部分——基础入门</div>
+<!-- ============ 1 ============ -->
+<section id="s1">
+<h2>1 认识这些图 <small>灰度即信息</small></h2>
+<p>特效里的“乱图”大多是<b>灰度的数据图</b>：它们不是用来直接看的，而是被着色器当成<b>数字</b>读取。同一个灰度值 0.3，可以是“亮度 30%”，可以是“只显示 30%”，也可以是“阈值超过 0.3 就消失”。解释权在着色器手里。下面是项目与几个参考模组里反复出现的 12 类图，全是程序生成的：</p>
+<div class="demo" data-demo="gallery"></div>
+<p>试着把“显示方式”切到<b>二值化</b>：你会发现不同的噪声被阈值切开后形状完全不同——云状噪声切出成团的块，Voronoi 切出细胞，脊状噪声切出细线。<b>选哪种噪声，基本就决定了特效的“性格”。</b></p>
+
+<h3>同一张噪声，四种用法</h3>
+<p>下面四格用的是<b>完全相同</b>的一张 fbm，区别只在着色器怎么读它。这是整篇教程的核心思想：</p>
+<div class="demo" data-demo="interpret"></div>
+<ul>
+<li>把<b>叠加层数</b>拖到 1：只有低频的大块，像模糊的云；拖到 6：低频打底、高频补细节。fbm 就是“多层不同频率的噪声叠加”，低频决定大形状，高频决定毛边与颗粒。</li>
+<li>② 的阈值与软边宽度，就是后面“侵蚀 / 溶解”的原型；③ 里噪声被当成偏移量，就是“域扭曲”的原型；④ 是“色带映射”的原型。</li>
+</ul>
+
+<h3>黑白图的几个基本事实</h3>
+<div class="tw"><table>
+<tr><th>问题</th><th>要点</th></tr>
+<tr><td>黑色等于透明吗？</td><td>不一定。PNG 可以 RGB 是黑白图而 Alpha 全 255，直接 Draw 会盖一块黑底。先决定“灰度怎么变成覆盖度”，再决定混合方式。</td></tr>
+<tr><td>R / G / B 能存不同东西吗？</td><td>能，这是常见做法：例如遮罩 R = 形体软边、G = 内部深度、B = 沿身位置（第 2 章）；位移图 R = 方向角、G = 幅度（第 8 章）。因此<b>数据图不要随便调色、转灰度、做色彩管理</b>。</td></tr>
+<tr><td>0.5 是中性值吗？</td><td>看编码。常见 XY 位移用 0.5 表示不位移；而第 8 章的 R/G 编码里 G = 0 才是不位移。每张图都要写清楚编码（见第 10 章“交付说明”）。</td></tr>
+<tr><td>要不要无缝平铺？</td><td>要滚动（<code>uv + time</code>）的图必须无缝，并用 Wrap 采样；形体遮罩要 Clamp 且四周留黑边。</td></tr>
+<tr><td>程序生成还是手绘？</td><td>手绘能精确设计疏密与方向；程序噪声适合连续参数控制。两者可以混用：本页全部用程序生成，护盾 / 激光这类效果完全可以只靠程序噪声做出来。</td></tr>
+</table></div>
+<div class="src"><b>参考实现：</b>fbm / vnoise / hash 三个函数是各个着色器共用的“公共部分”（<code>Tools/Shaders/LaserBeam.fx</code> 等）；灵灾把现成灰度噪声放在 <code>ExtraTextures/GreyscaleGradients/</code>（BlobbyNoise、HarshNoise、MeltyNoise、WorleyNoise…）；星河放在 <code>Assets/Noise/</code>；森罗万象放在 <code>常用贴图资源/纹理图</code>。</div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section id="s2">
+<h2>2 形体遮罩 <small>用 SDF 画出一个“软边”的形体</small></h2>
+<p>特效要有“确定的外形”（一把锤子、一根气流柱、一面盾），同时边界又要能被噪声啃咬、翻卷。做法是：先用<b>有向距离场 SDF</b>描述形状（到轮廓的距离，内部为负），再用 <code>smoothstep</code> 把距离变成<b>软边的 0~1 遮罩</b>。软边越宽，后面噪声能“啃”进去的空间越大。</p>
+<ol>
+<li>用圆角矩形 / 圆 / 胶囊的 SDF 拼出外形，取 <code>min</code> 合并。</li>
+<li><b>R 通道</b> = <code>1 - smoothstep(-内宽, 外宽, 距离)</code>：边界附近是一段渐变，而不是 0/1 的硬切。</li>
+<li><b>G 通道</b> = <code>clamp(-距离 / 深度范围, 0, 1)</code>：越靠中心越大，用来做“中心更亮、更厚”。</li>
+<li><b>四周留出边</b>（软边外溢要有地方放，否则被贴图边缘切掉）。</li>
+<li>启动时在 CPU 生成一次并缓存；卸载时记得释放（本项目踩坑记录 13.31）。</li>
+</ol>
+<div class="demo" data-demo="mask"></div>
+<p>拖“向外宽度”：第三格硬切永远是锯齿边，第四格（遮罩 + 噪声再阈值）随软边变宽，边界被啃出的毛边越来越明显。把“噪声扰动幅度”拖到 0，第四格就退化成光滑的形体——<b>形体由遮罩决定，毛边由噪声决定</b>，两件事分开调。</p>
+<pre><code>// 遮罩贴图的生成（CPU，一次性）
+float sd = Sdf(p);                              // 负 = 内部
+float m = 1f - Smooth(-inner, outer, sd);       // R：软边形体
+float depth = Clamp(-sd / depthRange, 0, 1);    // G：内部深度
+data[i] = new Color(m, depth, 0f, 1f);</code></pre>
+<div class="src"><b>参考实现：</b>林德薇恩的锤子 / 气流柱 / 鞭节 / 云团都是这样生成的，见 <code>Content/NPCs/Bosses/Lindwyrm/QiMasks.cs</code>；PRTS 的护盾直接在着色器里用距离函数算（<code>ShieldShell.fx</code> 的 <code>r = length(p)</code>）。</div>
+</section>
+
+<div class="part">第二部分——核心技法</div>
+<!-- ============ 3 ============ -->
+<section id="s3">
+<h2>3 噪声做侵蚀与溶解 <small>阈值 + 噪声 + 亮边</small></h2>
+<p>溶解的本质只有一句：<b>让每个像素带一个“消失时刻”，时间到了才消失</b>。这个“消失时刻”由一张噪声图提供，所以消失是一块一块的，而不是整体淡出。</p>
+
+<h3>3.1 最小工作台</h3>
+<div class="callout"><b class="h">3.1~3.4 的示例人物</b>用的是原版 NPC <b>渔夫</b>（<code>NPC_369</code> 第 0 帧，40×56，四周补了透明边），取自本机 <code>ModSources/泰拉材质提取/</code>，已内嵌进 <code>angler.js</code>。想换成别的角色，替换 <code>angler.png</code> / <code>angler.js</code> 即可。贴图版权属 Re-Logic，仅用于本机教学，不随模组发布。</div>
+<ol>
+<li>保留物体原有的 Alpha 作为基础轮廓。</li>
+<li>取噪声 <code>n</code>（0~1），随进度提高阈值 <code>thr</code>；<code>n &lt; thr</code> 的像素消失。</li>
+<li>在阈值附近留一条窄带 <code>[thr, thr+edge)</code> 涂成亮色，做“烧边”。</li>
+<li>阈值要最终越过噪声的最大值，才能退净。<b>注意：fbm 的实际取值只在 0.2~0.8 左右，不拉伸到 0~1 的话，进度的头尾会白白“空转”。</b></li>
+</ol>
+<div class="demo" data-demo="dissolve"></div>
+<p>切换噪声类型：云状 = 成团蚀退，颗粒 = 细碎散落，拉伸条纹 = 出现明显条带。<b>想要什么消失方式，就先挑什么噪声。</b></p>
+
+<h3>3.2 噪声槽：把噪声图放进第二个纹理槽做溶解</h3>
+<p>最常见的接法：精灵用 <code>s0</code>，噪声图放纹理槽 <code>s1</code>，噪声坐标 = 精灵坐标 × 缩放 + 偏移。偏移可以绑到世界坐标，让纹样不随精灵抖动。</p>
+<div class="demo" data-demo="calDissolve"></div>
+<pre><code>float noise = tex2D(noiseTexture, coords * noiseScale + sampleOffset).r;
+if (dissolveIntensity > noise) {
+    if (dissolveIntensity - transitionOffset &lt; noise) { color = transitionColor; color.a = a; }  // 亮边
+    else color.a = 0;                                                                                 // 已消失
+}</code></pre>
+<p>换成“云团（原样）”再拖进度：噪声值域窄，进度条要拖很久才有变化，且最后一截拖不完。这就是为什么常见的素材图会做成“高对比（HarshNoise / MeltyNoiseHighContrast）”。</p>
+<div class="src"><b>参考实现：</b>灵灾 <code>Effects/Dissolve.fx</code>，C# 侧见 <code>NPCs/DevourerofGods/DevourerofGodsBody.cs</code>（噪声图设到 <code>Textures[1]</code>，<code>SamplerStates[1] = LinearWrap</code>）。</div>
+
+<h3>3.3 噪声图当“到达时间”：让裂纹从一点蔓延</h3>
+<p>除了“阈值”，噪声（或一张专门画的渐变图）还可以当<b>时间图</b>：每个像素记着“什么时候开始发生”。再配一张<b>裂纹图</b>决定“发生后长什么样”。裂纹就会从某个起点沿着进度图的等值线蔓延开，而不是同时亮起。</p>
+<div class="demo" data-demo="slCracks"></div>
+<p>切到“进度图”看：它是从一点向外的渐变加一点噪声扰动；“裂纹图”是脊状噪声的细线。两张图各管一件事——<b>进度图管蔓延的先后与形状，裂纹图管纹样</b>，可以独立替换。</p>
+<pre><code>float dist = tex2D(progressionMap, st).x;             // 到达时间
+float factor = min(1.0, (uTime - dist) * 4.0);        // 到达后 0.25 时间内渐显
+if (uTime > dist) {
+    color.r += pow(tex2D(crackMap, st).x * 1.4, 2.0) * factor;
+    color.g += pow(tex2D(crackMap, st).x * 1.4, 5.0) * 0.5 * factor;   // 越亮越偏黄白
+}</code></pre>
+<div class="src"><b>参考实现：</b>星河 <code>Effects/Source/MagmaCracks.fx</code>，C# 见 <code>Content/Bosses/VitricBoss/NPCs.VitricBoss.cs</code> 的死亡阶段（<code>CrackMap</code>、<code>ProgressionMap</code>）。</div>
+
+<h3>3.4 小像素素材：用“两级块状阈值”裁切</h3>
+<p>像素风素材最怕 Alpha 半透明淡出，因为会出现不属于像素风的灰边。更好的做法：阈值图用<b>粗块 + 细块</b>两层随机值合成，只输出 0 或 1 的裁切；已经被裁掉的像素不会因为刷新而回来（随机值只依赖像素格子，不依赖时间）。再叠一层彩色“信号”色块、横向错位，就是故障风格。</p>
+<div class="demo" data-demo="corpse"></div>
+<p>把“看哪一层”切到<b>消解阈值图</b>，这就是那张“乱图”本身：一块块 5×4 的粗块加 2×2 的细块。进度只是在这张图上抬高水位线。</p>
+<pre><code>float coarse = hash21(floor(px / float2(5, 4)) + 113);
+float fine   = hash21(floor(px / 2.0) + 271);
+float threshold = 0.04 + coarse * 0.72 + fine * 0.22;     // 稳定的两级遮罩
+clip(threshold - dissolve);                                // 被裁掉就不再出现</code></pre>
+<div class="src"><b>参考实现：</b>TLTOWD 的 <code>Tools/Shaders/CorpseSignal.fx</code>，说明见 <code>Docs/系统/尸块信号消解.md</code>。</div>
+
+<h3>3.5 阈值 + 噪声扰动形体：气体、烟雾、能量体</h3>
+<p>把 3.1 倒过来用：不是让物体消失，而是让<b>外形边界被噪声啃出毛边</b>。形体场 = 遮罩 + 噪声扰动；再对形体场取阈值。关键是一个“化形程度”参数 <code>uForm</code>：低时噪声压过遮罩，只剩翻卷的云；高时遮罩占主导，外形清楚、边缘毛糙。形体场刚越过阈值的那一圈再涂成<b>亮带</b>，就是“边缘一圈发白”的来源。</p>
+<div class="demo" data-demo="qi"></div>
+<ol>
+<li>先把“看哪张中间图”依次切一遍：<b>遮罩 R → 噪声 n → 形体场 field → 阈值后的 body → 边缘亮带 rim</b>。最终效果就是这几张“乱图”的乘加。</li>
+<li>拖“化形程度”从 0 到 1：气团逐渐凝成外形。点预设“正在化形”对比。</li>
+<li>把“域扭曲强度”拖到 0：云纹变成平淡的圆斑；拖到 3：云被卷成漩涡。（下一章细讲）</li>
+</ol>
+<pre><code>float field = m * lerp(0.8, 1.0, uForm) + (n - 0.5) * lerp(2.1, 0.85, uForm);   // 遮罩 + 噪声
+float thr   = lerp(0.74, 0.42, uForm);
+float body  = smoothstep(thr - 0.2, thr + 0.22, field);                         // 形体
+float rim   = exp(-pow((field - (thr + 0.14)) / 0.13, 2.0)) * (0.2 + 0.85 * streak); // 边缘亮带</code></pre>
+<div class="src"><b>参考实现：</b>TLTOWD 林德薇恩的“气”：<code>Tools/Shaders/QiGas.fx</code> + <code>QiMasks.cs</code>（蓝、橙两种气，锤子 / 气流柱 / 鞭 / 云团共用一个着色器）。</div>
+
+<h3>3.6 护盾：溶解 + 亮边 + 受击涟漪</h3>
+<p>护盾把前面几招全用上了：强度下降时按噪声溶解（缺口边缘有亮线），内部只有很淡的 Voronoi 脉络与云斑，受击点生成向外扩散的细环与热点。<b>在盾上点击</b>试试受击。</p>
+<div class="demo" data-demo="shield"></div>
+<div class="src"><b>参考实现：</b><code>Tools/Shaders/ShieldShell.fx</code>（<code>uStrength</code> 驱动溶解，<code>uImpacts[4]</code> 传受击点），C# 见 <code>Content/NPCs/Bosses/Prts/PrtsShield.cs</code>。</div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section id="s4">
+<h2>4 域扭曲与流动 <small>让气体、等离子“活”起来</small></h2>
+<p>单层噪声平移，只会看起来像一张图在滑。要有“翻涌”，需要<b>域扭曲</b>：先算两张低频噪声当作偏移量 <code>w</code>，再去扰动真正要用的那一层采样位置：<code>fbm(p + w * 强度)</code>。因为偏移量本身也在随时间变化，纹样会不断自我变形，而不是平移。</p>
+<div class="demo" data-demo="warp"></div>
+<p>三格同样的坐标和时间；把“域扭曲强度”拖到 0，第三格和第一格就一模一样。左格是“滑动的图”，右格是“活的气体”。</p>
+<pre><code>float2 w = float2(fbm(p + float2(0, t * 0.25)), fbm(p + float2(5.2, 1.3 - t * 0.2))) - 0.5;
+float n = fbm(p + w * uWarp);          // 2~3 左右就足够卷</code></pre>
+<h3>4.1 等离子激光</h3>
+<p>一束激光是一块拉长的四边形（U 沿光束，V 横跨）。把它拆成几层：<b>湍流外辉</b>（域扭曲 fbm 调制的宽光晕）、<b>能量丝</b>（相位被噪声扭曲的正弦条纹）、<b>脊状电脉络</b>（<code>1-|2n-1|</code> 的高次幂）、<b>闪烁的白热细核</b>、偶发的电弧和飞溅的火花，最后两端分别做枪口热斑和被噪声撕碎的末端。拖“点亮进度”和“半宽”看每一层的作用。</p>
+<div class="demo" data-demo="laser"></div>
+<div class="src"><b>参考实现：</b><code>Tools/Shaders/LaserBeam.fx</code>，C# 见 <code>Content/NPCs/Bosses/Prts/PrtsLaser.cs</code>（长度 / 半宽 / 亮度 / 点亮进度都是参数）。长度与半宽的默认值是示例值，未实测。</div>
+<h3>4.2 等离子球</h3>
+<p>球内的翻涌靠<b>螺旋坐标</b>：把采样点沿角度旋转 <code>半径×卷曲 − 时间</code>，半径越大转得越滞后，噪声就被“拧”起来了；再用一层脊状噪声做亮脉络，边缘做菲涅尔亮环，中心白热，球外一圈柔光。试着把“螺旋卷曲”拖到 0。</p>
+<div class="demo" data-demo="orb"></div>
+<div class="src"><b>参考实现：</b><code>Tools/Shaders/PlasmaOrb.fx</code>，<code>Content/NPCs/Bosses/Prts/PrtsOrbFx.cs</code>。</div>
+</section>
+
+<!-- ============ 5 ============ -->
+<section id="s5">
+<h2>5 渐变与色带映射 <small>灰度 → 颜色</small></h2>
+<p>灰度图只负责“强弱”，颜色是着色器另外决定的。最简单是灰度乘以主色，但这样只有“亮度”变化。更高级的做法是<b>色带映射（Ramp）</b>：把灰度当横坐标去查一条色带——低值深红、中值红、高值近白，亮处自然“烧白”，层次一下就出来了。色带可以是着色器里的几个色标，也可以是美术画的一条渐变图。</p>
+<div class="demo" data-demo="ramp"></div>
+<p>点预设比较：同一张灰度换不同色带，立刻是不同的材质。底下那条就是色带本身。色带里“最亮的一端是白”是发光感的关键。</p>
+<h3>5.1 两种颜色的混合：蓝橙过渡</h3>
+<p>要在同一个效果里从一种颜色过渡到另一种（蓝气→橙气），别直接用位置做渐变，而是<b>让噪声搅乱交界</b>：混合权重 = 过渡轴 + 偏置 + (噪声−0.5)×湍流。交界就会呈现成丝状、斑驳的交错，而不是一条整齐的线。</p>
+<div class="demo" data-demo="mix"></div>
+<div class="src"><b>参考实现：</b>PRTS 红色带：<code>uEdge → uMid → uCore</code>（<code>PrtsLaser.cs</code> 里 (.8,.08,.2) → (1,.25,.38) → (1,.93,.95)）；蓝橙过渡：<code>QiGas.fx</code> 的 <code>mixv</code>。</div>
+</section>
+
+<!-- ============ 6 ============ -->
+<section id="s6">
+<h2>6 拉伸细丝、流纹、点阵、迷宫纹 <small>有方向的细节</small></h2>
+<p>“有方向”的细节让特效看起来有流向：气流向上、能量沿拖尾涌动。做法有三种：</p>
+<ul>
+<li><b>拉伸噪声</b>：沿流向的坐标缩小、垂直方向放大（<code>fbm(float2(along * 0.5, side * 2.6))</code>），噪声就变成顺流向的细丝。</li>
+<li><b>脊状噪声的等值线</b>：<code>1-|2n-1|</code> 在 n=0.5 处最亮，再 <code>smoothstep</code> 收窄，得到细线脉络，叫“迷宫纹”。</li>
+<li><b>点阵</b>：<code>floor</code> 切格子，每格用 <code>hash</code> 决定亮不亮，再画圆点；把格子坐标随时间滚动，就是上升的点。</li>
+</ul>
+<h3>6.1 把几层叠成一根能量柱</h3>
+<p>先逐个关掉右边的层，看每层各负责什么：柱身包络给体积，迷宫纹给内部脉络，点阵给上升感，火舌给参差的边缘，底环给落点。</p>
+<div class="demo" data-demo="aura"></div>
+<div class="src"><b>参考实现：</b><code>Tools/Shaders/AuraColumn.fx</code>，<code>Content/NPCs/Bosses/Prts/PrtsAura.cs</code>（还原自原作 enemy_mpprts_buff_01，见 <code>Docs/系统/PRTS特效还原记录.md</code>）。</div>
+
+<h3>6.2 沿拖尾滚动的流纹图 + 电弧图</h3>
+<p>拖尾 / 激光常用<b>两张可平铺的灰度图</b>：一张拉伸的“流纹图”给整体的流动与明暗，一张脊状的“电弧图”阈值化后给闪电线。关键只有一行：<code>frac(coords.x * 重复次数 − 时间 * 速度)</code>——让图沿拖尾长度重复多次并滚动。再乘上横向包络 <code>pow(sin(y·π), 4)</code>（中间亮、两侧暗），两端用高次幂淡出。</p>
+<div class="demo" data-demo="calTrail"></div>
+<p>把“流纹图重复次数”拖小：纹样变大变慢；把电弧阈值上下限拉近：电弧从柔和变成锐利的线。图要<b>无缝平铺</b>，否则 <code>frac</code> 的接缝处会出现一条固定的竖线。</p>
+<pre><code>float bloomFadeout = pow(sin(coords.y * 3.141), 4);                          // 横向包络
+float fade  = tex2D(uImage1, float2(frac(coords.x * 20 - uTime * 5.5), coords.y)).g;
+float elec  = tex2D(uImage2, float2(frac(coords.x * 6  - uTime * 2.5), coords.y)).r;
+float opacity = (0.5 + fade) * bloomFadeout;
+float4 electricity = InverseLerp(0.4, 0.5, elec * bloomFadeout) * float4(uColor, 1);</code></pre>
+<div class="src"><b>参考实现：</b>灵灾 <code>Effects/ArtemisLaserShader.fx</code>（顶点着色器把拖尾的 <code>TEXCOORD0.z</code> 用来修正透视拉伸）。拖尾网格本身的写法见各模组的 Primitive/Trail 辅助类。</div>
+</section>
+
+<!-- ============ 7 ============ -->
+<section id="s7">
+<h2>7 叠加、混合与常见的坑</h2>
+<h3>7.1 混合方式决定黑底会不会盖住背景</h3>
+<p>同一束光，四种输出 / 混合搭配，结果完全不同。注意：这里是原理示意，公式按 FNA 的预设混合状态写。</p>
+<div class="demo" data-demo="blend"></div>
+<ul>
+<li><b>预乘加法（rgb = 颜色×强度，alpha = 0）</b>：背景加上光，黑色处什么都不加；这是“发光层”的标准输出。叠很多层会变白，丢失细节——把“叠加层数”拖到 6 看。</li>
+<li><b>AlphaBlend（预乘）</b>：<code>rgb + dst·(1-a)</code>，会让背景被压暗，适合有遮挡关系的烟、碎片、盾面底色。</li>
+<li><b>SourceAlpha 加法 + 已预乘的 rgb</b>：低 alpha 处被乘了两次，发暗。预乘输出就要搭配预乘的混合状态。</li>
+<li><b>黑底不透明</b>：黑色把背景盖住，这就是“特效外面一个黑色长方形”。</li>
+</ul>
+<h3>7.2 着色器四边形：MagicPixel 不是 1×1</h3>
+<p>靠 <code>TEXCOORD0</code> 的 0~1 铺满四边形算图案的着色器，要求四边形的 uv 真的是 0~1。如果用 <code>TextureAssets.MagicPixel</code> 配 <code>new Rectangle(0,0,1,1)</code> 当源矩形，而 MagicPixel 并不是 1×1，SpriteBatch 给出的 uv 范围只有 0~1/N，图案就被放大到只剩一角。</p>
+<div class="demo" data-demo="magic"></div>
+<div class="callout warn"><b class="h">正确做法</b>四边形用整张贴图（<code>Draw(pixel, 位置, null, …, 缩放 = 目标尺寸 / pixel.Size())</code>，原点也按贴图尺寸算）。纯色矩形可以继续用 1×1 源矩形。独立预览工具里的 MagicPixel 桩如果是 1×1，就看不出这个问题。（本项目踩坑记录 13.33。）</div>
+<h3>7.3 “发光”的三种含义</h3>
+<div class="tw"><table>
+<tr><th>表现</th><th>实际发生什么</th></tr>
+<tr><td>素材自己很亮</td><td>颜色明亮，混合方式不被环境光压暗（加法输出）。</td></tr>
+<tr><td>周围有柔光</td><td>画渐变光晕，或 Bloom 流程。</td></tr>
+<tr><td>周围场景真的被照亮</td><td>必须额外调用 Terraria 的照明（<code>Lighting.AddLight</code> 等），与着色器无关。</td></tr>
+</table></div>
+</section>
+
+<!-- ============ 8 ============ -->
+<section id="s8">
+<h2>8 位移（扭曲）控制图 <small>彩色的“乱图”其实是指令</small></h2>
+<p>热浪、冲击波折射这类效果，要<b>重新采样已经画好的场景</b>。控制图告诉着色器“每个像素往哪里取样”：一种编码是 R = 方向角、G = 幅度。第一格那张彩色的环不是最终颜色，而是指令；第三格按它扰动背景。</p>
+<div class="demo" data-demo="distort"></div>
+<ul>
+<li>勾上“错误做法”：偏移分量都取同一灰度，所有像素都朝对角线挪——这是“扭曲往奇怪的对角方向走”的常见原因。</li>
+<li>这是一种编码；另一种常见编码是 R/G 分别存 X/Y 位移、0.5 表示不动。<b>别把两种编码混着套。</b></li>
+</ul>
+<pre><code>float angle = tex2D(uImage1, uv).r * 6.28318;      // R：方向
+float amount = tex2D(uImage1, uv).g * uStrength;   // G：幅度
+float2 sampleUv = screenUv + float2(cos(angle), sin(angle)) * amount;</code></pre>
+<div class="src"><b>参考实现：</b>森罗万象 <code>效果/KScreen0.fx</code>、<code>常用攻击弹幕/球形扩散弹幕类/时间停止弹幕.cs</code>（<code>DrawWarp</code> 把 WarpRing 画进独立渲染目标）；星河 <code>Effects/Source/DistortionPulse.fx</code>、<code>DistortSprite.fx</code>。屏幕扭曲需要独立的“场景截图”流程，不能在正在写入的同一张渲染目标上直接读回。</div>
+</section>
+
+<div class="part">第三部分——综合实战</div>
+<!-- ============ 9 ============ -->
+<section id="s9">
+<h2>9 实战：刀光、激光、机关与 Boss 护盾 <small>把前面的零件拼起来</small></h2>
+<p>前 8 章是零件。这一章拆几个成品的做法，看它们怎样把零件拼在一起。共同点：<b>每个成品都只是“形状图 + 噪声图 + 色带 + 少量参数”的组合</b>，区别在于乘法、加法和采样坐标怎么安排。</p>
+
+<h3>9.1 刀光：形状图 × 噪声图 → 亮度 → 热力图</h3>
+<p>刀光是一条沿挥舞轨迹铺开的网格：U（x）沿拖尾，V（y）横跨拖尾。像素着色器只做四件事：</p>
+<ol>
+<li><b>形状图</b>给出宽度包络：头部亮、尾部淡出，横向中间实、两侧软。</li>
+<li><b>噪声图</b>沿拖尾滚动（采样坐标 <code>x + uTime</code>），乘进形状图里，让光里有流动的碎光。</li>
+<li>相乘的结果是一个 0~1 的<b>亮度</b>，再加上 <code>lightShift</code> 整体抬亮。</li>
+<li>亮度去查一条<b>热力图（色带）</b>，得到颜色；透明度 = 亮度 × <code>alphaFactor</code>。亮的地方自然白热，暗的地方自然深色。</li>
+</ol>
+<p>别忘了“收窄”：把 y 重新映射成 <code>(y - x) / (1 - x)</code>，拖尾末端宽度就收成一个尖。形体始终圆滑，细节只在亮度里。</p>
+<div class="demo" data-demo="swoosh"></div>
+<ul>
+<li>依次切到“形状图”“噪声图”“亮度”，看它们怎么乘起来的。</li>
+<li>把“上色方式”换成顶点色：不用热力图，亮度只负责把同一种颜色向白或向黑拉，适合单色刀光。</li>
+<li>把“噪声滚动速度”拖到 0：刀光变成静态的光带，碎光流动感立刻消失。</li>
+<li>改“亮度整体偏移”：偏移越大，形状外的暗部也被抬亮，刀光变“胖”。</li>
+</ul>
+<pre><code>float4 getBaseValue(float3 coord) {
+    float y = modifyY(coord.xy);                      // 收窄后的横向坐标
+    float4 c1 = tex2D(uImage0, float2(coord.x, y));   // 形状图
+    float4 c3 = tex2D(uImage1, float2(uTime + coord.x, y));   // 滚动的噪声图
+    return saturate(c1 * c3 + lightShift);
+}
+float light = getBaseValue(coord).r;
+float4 c = tex2D(uImage3, float2(light, 0.5));        // 热力图：亮度 → 颜色
+return float4(c.rgb, input.Color.a * light * alphaFactor);</code></pre>
+<div class="src"><b>参考实现：</b>错数螺线前置库（LogSpiralLibrary）<code>Effects/ShaderSwooshEffectUL.fx</code>，有 8 个 Pass：顶点色、武器贴图色、热力图、混合、拖尾位置取色等。本机在 <code>ModSources/特效参考模组/LogSpiralLibrary-master/</code> 与 <code>ModSources/LogSpiralLibrary/</code>。森罗万象 <code>常用贴图资源/刀光图</code>、<code>剑气图</code> 里有现成的形状图可研究。</div>
+
+<h3>9.2 纹理激光：用噪声把横截面的亮线挤向中线</h3>
+<p>第 4 章的等离子激光是纯程序的。纹理激光的思路更省事：拉长的四边形上，<b>先画一层稳定的光束横截面</b>，再叠一层“被噪声挤压过的亮线”。噪声值越大，采样的 y 坐标越被拉向中线（<code>lerp(y, 0.5 ± 0.25, pow(noise/2, dilation))</code>），亮线就被挤成一缕缕向中线汇聚的细丝，并随时间沿光束滑动。</p>
+<div class="demo" data-demo="breach"></div>
+<p>把“膨胀指数”拖大，挤压只发生在噪声很高的少数点上，细丝变少；拖小则到处都被挤，整条光变成密密的亮丝。“横向衰减”控制细丝只在中间有、两侧被 <code>sin^falloff</code> 压掉。</p>
+<pre><code>float offset = tex2D(noiseSampler, float2(stretched.x, (time * 0.4 + uv.y) % 1.0));
+float2 newcoords = float2(stretched.x, lerp(uv.y, 0.5 + sign(uv.y - 0.5) * 0.25, pow(offset / 2, dilation)));
+float3 Color  = tex2D(samplerTex, uv).rgb;                                          // 稳定的横截面
+float3 Color2 = tex2D(samplerTex, float2(0.5, tex2D(noiseSampler, float2((time - abs(uv.y - 0.5)) % 1.0, newcoords.y)).r)).rgb
+                * pow(sin(uv.y * PI), falloff);                                     // 噪声作“索引”去查色
+return float4((Color + Color2) * input.Color, (Color + Color2).x * input.Color.w);</code></pre>
+<div class="src"><b>参考实现：</b>星河 <code>Effects/Source/BreachLaser.fx</code>（<code>BreachLaserBloom.fx</code> 是它的泛光版）。原作的采样贴图是一张设计好的渐变图，这里用程序色带代替。</div>
+
+<h3>9.3 机关与符文：噪声位移采样两次，两种颜色叠加</h3>
+<p>想让一块静止的符文 / 机关图“带魔力”：别去动它的轮廓，而是<b>把采样位置偏一下，采两次，各染一种颜色相加</b>。偏移量 = 强度 × <code>sin(噪声·2π + 时间)</code>，两次用的相位和噪声不同，所以两层光影会各自轻轻漂移，叠出重影与流光。把原图保留不动（<code>drawOriginal</code>）就变成“实体符文 + 周围抖动的光”。</p>
+<div class="demo" data-demo="runes"></div>
+<pre><code>noiseCoords1.x += (intensity * (sin(noiseR1 * TWO_PI + 4 + 0.1 * time) * noiseR2)) / screenWidth;
+noiseCoords1.y += (intensity * (cos(noiseR2 * TWO_PI * 1.1 + 3 + 0.2 * time) * noiseR1)) / screenHeight;
+// noiseCoords2 同理，相位不同
+ret += tex2D(uImage0, noiseCoords1) * color1;
+ret += tex2D(uImage0, noiseCoords2) * color2;</code></pre>
+<div class="src"><b>参考实现：</b>星河 <code>Effects/Source/MoonstoneRunes.fx</code>（月石符文）；同类的“机关 / 屏障”着色器还有 <code>NPCBarrier.fx</code>、<code>OverTileShader.fx</code>、<code>Wiggle.fx</code>、<code>RepeatingChain.fx</code>。符文图在这里用程序画的圆环 + 六角线代替。</div>
+
+<h3>9.4 Boss 护盾：像素化 + 三通道噪声 + 色阶分层</h3>
+<p>这个护盾的“质感”几乎全靠三个后处理一样的小动作：</p>
+<ul>
+<li><b>像素化</b>：<code>st - fmod(st, pixelRes / size)</code>，把采样坐标按格子取整，整个护盾变成大像素。</li>
+<li><b>三通道各自一层噪声</b>：R、G、B 三个通道的噪声用不同的偏移与滚动方向，求平均后再加回去，亮部出现自然的彩色边缘。</li>
+<li><b>色阶分层</b>：<code>final - fmod(final, 0.1)</code>，把连续的亮度量化成几档，像复古像素游戏的调色板。</li>
+</ul>
+<p>此外用 <code>sin</code> 条纹（<code>shined</code>）做“扫描高光”，边缘按角度用 <code>sin(rot × 8 + time)</code> 把外轮廓挤出起伏。</p>
+<div class="demo" data-demo="brain"></div>
+<p>把“像素化格子”拖到 1、“色阶分层”拖到 0，就是一张光滑的流光球；拖大格子、加大分层步长，立刻有了像素风。<b>像素风特效最省事的做法，是对结果量化，而不是去画像素贴图。</b></p>
+<div class="src"><b>参考实现：</b>星河 <code>Effects/Source/BrainShield.fx</code>（脑怪 Boss 的护盾）；同一个 Boss 还有 <code>Neurysm.fx</code>、<code>MyelinChain.fx</code>、<code>ThinkerBody.fx</code> 等。</div>
+
+<h3>9.5 火焰：从“平”到“立体”</h3>
+<p>有一类很常见的火焰着色器，结构很清楚，非常适合学原理：两层分形噪声做总体扰动，再来一层湍流把坐标整体搅一下，用扰动后的坐标去采火焰图；边缘由“底图亮度在 <code>m</code> 附近的一段”决定，颜色是起始色到终点色的纵向渐变，最后加一点辉光。这种写法的结果容易偏“平”，原因也能一眼看出：</p>
+<ol>
+<li>颜色只有<b>两色线性渐变</b>，没有“暗处深红、亮处近白”的色带。</li>
+<li>边缘只有一圈柔化，<b>没有亮带</b>（第 3.5 节的 rim）。</li>
+<li>火焰图本身一层，没有第 4 章那样的域扭曲与多频叠加。</li>
+</ol>
+<p>勾上下面的“升级版”：只是把颜色换成色带映射，并加了一圈由边缘权重算出的亮带，质感就起来了。参数一点没改。</p>
+<div class="demo" data-demo="flame"></div>
+<div class="src"><b>参考实现：</b>森罗万象 <code>效果/综合火焰着色器一代优化版.fx</code>、<code>火焰着色器*.fx</code>，C# 见 <code>常用特效弹幕/…/暗月飞旋弹幕.cs</code>。边缘阈值 <code>m</code>、<code>n</code> 的默认值取示例值，未实测；火焰图在这里用程序噪声代替。</div>
+<h3>9.6 拖尾与刀光：亮度直接当“色带坐标”</h3>
+<p>一类很省素材的拖尾 / 刀光写法只用 3 种素材：一张<b>形状图</b>、一张<b>静态叠加图</b>、一条 <b>1D 颜色图</b>（红 / 青 / 粉 / 血 / 黄 / 金紫各一条色带）。网格的纹理坐标是 <code>(x, y, z)</code>：x 沿拖尾（取平方根让头部更密）、y 横跨、<b>z 是寿命权重</b>，由 C# 给每个顶点各写一个值。着色器的招数很统一：</p>
+<ol>
+<li>形状图沿 x 滚动：<code>shape(x + t, y)</code>，t 随寿命走。</li>
+<li>可选地叠一张静态图：<code>+ static(1 - x*5, y)</code>，给拖尾尾端加固定纹理。</li>
+<li>乘寿命权重 z，得到亮度。</li>
+<li><b>亮度当横坐标去查颜色图</b>：<code>colorTex(c.r, 0.5)</code>。<b>换一张颜色图就换一整套配色</b>，着色器一行不用改。</li>
+</ol>
+<p>刀光版本更进一步：<code>colorTex(c.r * z, 0.5)</code>——<b>把寿命也乘进色带坐标</b>。刀光刚出现时 z = 1，亮部查到色带的亮端（近白）；随着 z 下降，同样的亮部会依次查到黄、红、暗红，所以刀光淡出时<b>颜色也在冷却</b>，而不只是变透明。下面切到最后一个 Pass，拖“z”看。</p>
+<div class="demo" data-demo="mTrail"></div>
+<ul>
+<li>点上方预设（红 / 青 / 粉 / 血 / 黄 / 天顶）：同一套形状，配色立刻换掉。这些色带是按色名近似的，不是原图。</li>
+<li>Pass 选“彩虹拖尾”：颜色图的坐标不再是亮度，而是 <code>x + t*0.5</code>，彩虹沿拖尾滚动；再加 0.7 倍的形状图当白色高光。</li>
+<li>把“静态叠加图强度”拖到 0：尾端的固定纹路消失，拖尾更像纯流光。</li>
+</ul>
+<pre><code>// Trail.fx
+float4 c = tex2D(uShapeTex, float2(coord.x + t, coord.y));   // 形状图（滚动）
+c += tex2D(uImage2, float2(1 - coord.x * 5, coord.y));       // 静态叠加图
+c *= coord.z;                                                // 寿命权重
+c *= tex2D(uColorTex, float2(c.r, 0.5));                     // 亮度 → 颜色图
+
+// KnifeLight.fx：把寿命乘进色带坐标
+float4 c = tex2D(uShapeTex, float2(coord.x, coord.y));
+c *= tex2D(uColorTex, float2(c.r * coord.z, 0.5));
+return c * coord.z;</code></pre>
+<div class="src"><b>参考实现：</b>MEAC <code>Effects/Trail.fx</code>、<code>KnifeLight.fx</code>、<code>ZenithSwordTrail.fx</code>（形状图 + 形状图×第二图，再乘顶点色）；C# 见 <code>DnSpy/MEAC/Items/ModWeapons/LegendSunfury_Proj.cs</code>（顶点 <code>Vector3(sqrt(factor), 0或1, w)</code>，贴图槽 0 = 形状图、1 = 颜色图 <code>Images/KnifeLight/img_color</code>、2 = 静态图）。本机路径 <code>ModSources/dnSpy/MEAC/</code>。</div>
+
+<h3>9.7 彩虹激光：形状图 × 彩虹，再把形状图加回去</h3>
+<p><code>RainbowLaser.fx</code> 的核心三行：<code>c = shape(x + t, y) × rainbow(x + t) × 0.8</code>，再 <code>c += shape × 0.8</code>。第二行把原形状图（灰度）原样加回来，等于<b>在彩色上叠一层白</b>，形状图越亮的地方越偏白——彩虹的光里自然有白热的核。颜色图沿光束滚动 + 形状图跟着滚动，就是流动的彩光。起点的淡入有三档：不淡入、前 2% 线性淡入、前 0.2% 极快淡入（激光从枪口“喷”出来）。</p>
+<div class="demo" data-demo="mLaser"></div>
+<p>把“白色层系数”拖到 0：只剩纯彩虹，发光感立刻没了；把“颜色层系数”拖到 0：只剩灰白的光丝。关掉“彩虹”用单色，就得到一束带白芯的单色激光。</p>
+<pre><code>float4 c = tex2D(uShapeTex, float2(coord.x + t, coord.y));         // 形状图（滚动）
+c *= tex2D(uColorTex, float2(coord.x + t, 0.5)) * 0.8f;            // × 彩虹
+c += tex2D(uShapeTex, float2(coord.x + t, coord.y)) * 0.8f;        // + 白（形状图原样）</code></pre>
+<div class="src"><b>参考实现：</b>MEAC <code>Effects/RainbowLaser.fx</code>；C# 见 <code>Bosses/RSBoss/Projectiles/RSLaser*.cs</code>。</div>
+
+<h3>9.8 火焰：<code>|sin(噪声 × 频率 + 时间)|</code> 做等值线</h3>
+<p><code>Fire.fx</code> 只有 4 行，却很有意思。它不直接用噪声的亮度，而是：<code>a = |sin(n × uTi + 时间)|</code>——噪声被“折”成了一圈圈等值线（n 在某些值上 a = 1，另一些值上 a = 0），随时间相位推移，这些线就像火舌一样升起、合并、消失。再减去 <code>(1 - y) × (1 - uH)</code>，让火焰沿高度衰减，最后用 a 去查颜色图。</p>
+<div class="demo" data-demo="mFire"></div>
+<ul>
+<li>切到“a：条纹灰度”看到的是一圈圈同心的亮暗纹，那是 <code>|sin|</code> 的功劳；颜色图把它们染成火。</li>
+<li>把“噪声频率 uTi”拖大：条纹变密，火舌细碎；拖小：大团的翻涌。</li>
+<li>换预设：蓝焰、紫焰只是换色带。原作没有形体遮罩，由精灵的形状来限定；这里套了一个柱形遮罩方便观察。</li>
+</ul>
+<pre><code>float4 color = tex2D(uImage0, float2(coords.x, coords.y + uTime2));   // 噪声图，纵向滚动
+float a = abs(sin(color.r * uTi + uTime1));                           // 折成等值线
+a -= (1 - coords.y) * (1 - uH);                                       // 沿高度衰减
+return tex2D(uImage1, float2(clamp(a, 0, 1), 0.5f));                  // 查颜色图</code></pre>
+<div class="src"><b>参考实现：</b>MEAC <code>Effects/Fire.fx</code>，C# 见 <code>Bosses/EoL/Projectiles/EoLFire.cs</code>、<code>SolarProminence.cs</code>。</div>
+
+<h3>9.9 漩涡：极坐标取样 + 旋转滞后 + 环形窗口</h3>
+<p><code>Vortex.fx</code> 用极坐标把一张噪声图“卷”成漩涡：纹理的 x 对应角度、y 对应半径；再把角度加上 <code>半径 × Rotation</code>，外圈比内圈转得更滞后，纹路就被拧成螺旋；y 加上时间就是向外流。<code>pow(噪声, Exponent) × Multi</code> 提高对比，最后乘一个<b>环形窗口</b> <code>smoothstep(Width, 0, |半径 − WidthCenter| × 5)</code>，只留下半径附近的一圈，外面和中心都淡掉。上色用 <code>colorize</code>：亮度低于 0.5 从黑渐变到色调，高于 0.5 从色调渐变到白——和色带映射是同一个思路，只是色带由一个色调参数现算出来。</p>
+<div class="demo" data-demo="mVortex"></div>
+<div class="callout warn"><b class="h">移植说明</b>原作噪声图的 x 是角度（图本身首尾无缝）。网页里用 <code>(cos, sin)</code> 把角度“绕圆”再取噪声，保证没有接缝，效果近似但不相同。</div>
+<div class="src"><b>参考实现：</b>MEAC <code>Effects/Vortex.fx</code>；同目录的 <code>Sun.fx</code>、<code>Colorize.fx</code>、<code>AlphaDissolve.fx</code> 也值得看。</div>
+
+<h3>9.10 一个可顺手偷的小技巧：用顶点色 alpha 当溶解进度</h3>
+<p>有一种只有三行的溶解着色器：<code>a = smoothstep(-0.1, 0.1, n - drawColor.a)</code>，其中 <code>n</code> 是噪声（坐标乘 0.3 放大纹样），<code>drawColor.a</code> 是顶点色的透明度。<b>让透明度当溶解进度</b>：原本用来“淡出”的 alpha，被改成了“消失阈值”，于是任何用透明度做淡出的特效，都可以直接换成噪声溶解，C# 侧一行都不用改。</p>
+
+</section>
+
+<div class="part">第四部分——接入游戏</div>
+<section id="s10">
+<h2>10 接进游戏 <small>tModLoader 实操清单</small></h2>
+<h3>10.1 绑纹理、设参数、开批次</h3>
+<pre><code>// 噪声图放进纹理槽 1（槽 0 由 SpriteBatch 绑定），噪声必须能平铺 → Wrap
+Main.instance.GraphicsDevice.Textures[1] = noiseTexture;
+Main.instance.GraphicsDevice.SamplerStates[1] = SamplerState.LinearWrap;
+
+effect.Parameters["uProgress"].SetValue(progress);
+effect.Parameters["uColor"].SetValue(new Vector3(0.3f, 0.85f, 1f));
+
+// Immediate 模式 + 传入 effect，Draw 之前槽位和参数要设好
+sb.Begin(SpriteSortMode.Immediate, BlendState.Additive, SamplerState.LinearClamp,
+         DepthStencilState.None, RasterizerState.CullNone, effect, Main.GameViewMatrix.TransformationMatrix);
+sb.Draw(…);
+sb.End();      // 然后恢复调用者需要的批次状态</code></pre>
+<ul>
+<li>形体遮罩 Clamp，噪声 Wrap；数据图保持线性，不要被当作 sRGB 颜色处理。</li>
+<li>用 <code>MiscShaderData</code> 注册的着色器用 <code>GameShaders.Misc["名字"].Apply()</code>；直接用 <code>Effect</code> 的话传给 <code>SpriteBatch.Begin</code>。两种做法都常见，按项目习惯选。</li>
+<li>运行时生成的贴图要在主线程创建，卸载时回主线程释放；放在一个集中的类里管理（本项目是 <code>Common/Graphics/ProceduralTextures.cs</code>）。</li>
+<li>顶点坐标、世界坐标、屏幕坐标保持一致，不要重复减去屏幕位置。</li>
+<li>大面积透明叠加的开销不能只按粒子数量判断；同类特效集中批量绘制。</li>
+</ul>
+<h3>10.2 着色器怎么编译</h3>
+<ul>
+<li>EasyXnb 把 <code>.fx</code> 编成 <code>.xnb</code>（本项目：在 <code>Effects/</code> 下运行 <code>EasyXnb.exe</code>；<code>.fx</code> 不打包）。EasyXnb <b>不支持 <code>#include</code></b>，几个着色器共用的噪声函数只能复制，并标注“公共部分”。</li>
+<li>个别着色器（例如 3D 模型描边）EasyXnb 编出来效果不对，改用 Windows SDK 的 fxc 编译（<code>Tools/Shaders/CompileFxc.ps1</code>）。</li>
+<li>像素着色器通常用 <code>ps_2_0</code> / <code>ps_3_0</code>；循环次数要是常量，不能依赖运行时变量。</li>
+</ul>
+<h3>10.3 遇到问题先检查什么</h3>
+<div class="tw"><table>
+<tr><th>看到的问题</th><th>常见原因</th><th>优先怎么改</th></tr>
+<tr><td>黑色长方形盖住背景</td><td>RGB 黑底但 Alpha 不透明，或混合不匹配</td><td>分开看 RGB 和 Alpha，明确灰度如何变成覆盖度</td></tr>
+<tr><td>外发光像粗描边</td><td>边缘太硬、亮区太宽</td><td>窄亮核配弱外晕，边缘要有柔和衰减</td></tr>
+<tr><td>能量糊成一团白</td><td>同位置亮层太多、亮度无上限</td><td>先减外晕与重复层，再增强少量局部高亮</td></tr>
+<tr><td>细节全看不出来</td><td>被模糊、缩小或整体提亮抹平</td><td>在实际显示尺寸检查，保留中尺度结构</td></tr>
+<tr><td>纹理有固定接缝</td><td>素材不平铺，或 <code>frac</code>/极坐标在边界跳变</td><td>修平铺、检查 Wrap 与极坐标接缝</td></tr>
+<tr><td>纹样像几条机械转动的曲线</td><td>只有整体旋转，没有内部形变</td><td>两层连续采样 + 域扭曲</td></tr>
+<tr><td>拖尾边缘歪歪扭扭</td><td>把大幅噪声直接加到路径顶点</td><td>路径保持圆滑，只扰动内部纹理</td></tr>
+<tr><td>扭曲往对角线走</td><td>两个方向分量取了同一个灰度</td><td>不同偏移采样，或使用明确的方向编码（第 8 章）</td></tr>
+<tr><td>溶解像整片淡掉 / 退不净</td><td>只减整体 Alpha，或噪声值域太窄</td><td>阈值控制区域，最后越过完整数值范围（第 3 章）</td></tr>
+<tr><td>着色器画面缩成一角</td><td>MagicPixel 用了 1×1 源矩形</td><td>第 7.2 节</td></tr>
+<tr><td>看起来发光但场景仍暗</td><td>只有图像发亮，没有场景照明</td><td>另行调用 Terraria 照明</td></tr>
+</table></div>
+<h3>10.4 自己做一套素材：交付时写清楚什么</h3>
+<p>交付 PNG 同时附一段说明：它控制什么、数据放哪个通道、什么数值代表无作用、能否平铺、预期流动方向、怎样搭配。模板：</p>
+<pre><code>名称：Shield_Flow_A
+用途：护盾内部流纹，不负责最终盾面轮廓
+尺寸：512 × 512
+通道：R 存亮度；Alpha 全不透明，不作为遮罩读取
+有效方向：无固定朝向，按程序指定方向缓慢滚动
+平铺：U 与 V 均无缝
+中性值：黑色表示无流纹贡献
+搭配：独立壳面遮罩；细亮边；低亮度外晕
+验收：小尺寸无明显接缝，缩小后仍有中尺度纹理</code></pre>
+<p>第一轮建议只做四张基础图——柔和遮罩、可平铺低频噪声、有方向的流纹、横截面渐变——并能分别解释每张的职责，再扩展。</p>
+<h3>10.5 去哪里抄：按技术分类的本机参考</h3>
+<div class="tw"><table>
+<tr><th>技术</th><th>去哪里看</th></tr>
+<tr><td>灰度噪声素材（可直接研究的图）</td><td>灵灾 <code>ExtraTextures/GreyscaleGradients/</code>、<code>WorleyNoise.png</code>；星河 <code>Assets/Noise/</code>（ElectricNoise、PerlinNoise、ShatteredNoise、SwirlyNoiseLooping…）；森罗万象 <code>常用贴图资源/</code>（纹理图、拖尾图、扭曲图…）</td></tr>
+<tr><td>溶解 / 阈值</td><td>灵灾 <code>Effects/Dissolve.fx</code>、<code>DoGDisintegration.fx</code>；TLTOWD <code>CorpseSignal.fx</code>、<code>ShieldShell.fx</code></td></tr>
+<tr><td>裂纹 / 进度图</td><td>星河 <code>Effects/Source/MagmaCracks.fx</code>、<code>OnyxCracks.fx</code>；灵灾 <code>DoGRealityCrackShader.fx</code></td></tr>
+<tr><td>气体 / 域扭曲 / 流动</td><td>TLTOWD <code>QiGas.fx</code>、<code>PlasmaOrb.fx</code>；星河 <code>NavierStokes.fx</code>、<code>MoltenForm.fx</code>；灵灾 <code>DoGBackgroundFogShader.fx</code>、<code>DoGDistortionWindsShader.fx</code>；森罗万象 <code>火焰着色器*.fx</code>、<code>综合火焰着色器*.fx</code></td></tr>
+<tr><td>拖尾 / 刀光 / 彩虹激光 / 火焰 / 漩涡（亮度当色带坐标）</td><td>MEAC <code>Effects/Trail.fx</code>、<code>KnifeLight.fx</code>、<code>ZenithSwordTrail.fx</code>、<code>RainbowLaser.fx</code>、<code>Fire.fx</code>、<code>Vortex.fx</code>、<code>AlphaDissolve.fx</code>、<code>Colorize.fx</code>（本机 <code>ModSources/dnSpy/MEAC/</code>）</td></tr>
+<tr><td>刀光</td><td>错数螺线 <code>Effects/ShaderSwooshEffectUL.fx</code>、<code>ShaderSwooshEffectEX.fx</code>、<code>AirDistortEffect.fx</code>（刀光的空气扭曲）；TLTOWD <code>HolyKatanaTrail.fx</code>；森罗万象 <code>常用贴图资源/刀光图</code>、<code>剑气图</code></td></tr>
+<tr><td>机关 / Boss 护盾</td><td>星河 <code>MoonstoneRunes.fx</code>、<code>BrainShield.fx</code>、<code>NPCBarrier.fx</code>、<code>ThinkerBody.fx</code>、<code>MoonFireAura.fx</code></td></tr>
+<tr><td>拖尾 / 激光</td><td>灵灾 <code>ArtemisLaserShader.fx</code>、<code>BreachLaser</code> 系列（星河）、<code>LightningTrail.fx</code>；TLTOWD <code>LaserBeam.fx</code>、<code>HolyKatanaTrail.fx</code></td></tr>
+<tr><td>色带 / 渐变</td><td>星河 <code>PaletteCorrection.fx</code>、<code>GradientDistortion.fx</code>；森罗万象 <code>彩色渐变.fx</code></td></tr>
+<tr><td>屏幕扭曲</td><td>森罗万象 <code>KScreen0.fx</code>；星河 <code>DistortionPulse.fx</code>、<code>DistortSprite.fx</code>；灵灾 <code>BasicTextureDistortionShader.fx</code></td></tr>
+</table></div>
+<p>这些原版贴图只作本机研究参考，<b>不要复制进自己的仓库或发布</b>；本页的示例图全部程序生成，需要时用同样的思路自己画 / 自己算。</p>
+<div class="callout ok"><b class="h">一页纸配方</b>
+① 先想清楚“形体”和“质感”要分开：形体用 SDF 遮罩，质感用噪声。② 选噪声的“性格”：云状、颗粒、细胞、拉伸、脊状。③ 用阈值（侵蚀 / 溶解 / 时间图）或偏移（域扭曲 / 位移）使用它。④ 用色带上色，亮端留白。⑤ 用预乘加法输出（发光）或 AlphaBlend（有遮挡）。⑥ 接进游戏：Wrap / Clamp、Immediate 批次、恢复状态。
+</div>
+</section>
+
+</main>
+</div>
+<div class="status"><span id="charCount"></span><button id="fsBtn" type="button" title="全屏">⛶</button><button id="zm" type="button" title="缩小">−</button><span id="zv" title="点击恢复 100%">100%</span><button id="zp" type="button" title="放大">+</button></div>
+<button id="toTop" type="button" aria-label="回到顶部">↑</button>
+<script src="shaders.js"></script>
+<script src="shaders2.js"></script>
+<script src="shaders3.js"></script>
+<script src="angler.js"></script>
+<script src="app.js"></script>
+<script src="layout.js"></script>
+</body>
+</html>

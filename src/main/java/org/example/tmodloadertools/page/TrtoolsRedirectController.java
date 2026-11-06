@@ -28,12 +28,14 @@ public class TrtoolsRedirectController {
 
     private final ResourceLoader resourceLoader;
     private final ToolRegistry registry;
+    private final TutorialRegistry tutorials;
     private final RequestMappingHandlerMapping handlerMapping;
 
-    public TrtoolsRedirectController(ResourceLoader resourceLoader, ToolRegistry registry,
+    public TrtoolsRedirectController(ResourceLoader resourceLoader, ToolRegistry registry, TutorialRegistry tutorials,
                                      RequestMappingHandlerMapping requestMappingHandlerMapping) {
         this.resourceLoader = resourceLoader;
         this.registry = registry;
+        this.tutorials = tutorials;
         this.handlerMapping = requestMappingHandlerMapping;
     }
 
@@ -57,6 +59,43 @@ public class TrtoolsRedirectController {
             handlerMapping.registerMapping(
                     RequestMappingInfo.paths("/trtools/" + tool.page() + ".html").methods(RequestMethod.GET).options(config).build(),
                     this, serve);
+        }
+
+        // 本站教程：/{slug} 跳到 /{slug}/（相对路径的脚本才能正确加载），/{slug}/ 返回教程入口页
+        Method tutRedirect = getClass().getMethod("redirectTutorial", HttpServletRequest.class);
+        Method tutServe = getClass().getMethod("serveTutorial", HttpServletRequest.class);
+        for (String slug : tutorials.slugs()) {
+            handlerMapping.registerMapping(
+                    RequestMappingInfo.paths("/" + slug).methods(RequestMethod.GET).options(config).build(), this, tutRedirect);
+            handlerMapping.registerMapping(
+                    RequestMappingInfo.paths("/" + slug + "/").methods(RequestMethod.GET).options(config).build(), this, tutServe);
+        }
+    }
+
+    public ResponseEntity<Void> redirectTutorial(HttpServletRequest request) {
+        String slug = request.getRequestURI().replaceAll("^/+|/+$", "");
+        if (!tutorials.has(slug)) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.status(HttpStatus.FOUND).location(URI.create("/" + slug + "/")).build();
+    }
+
+    public ResponseEntity<byte[]> serveTutorial(HttpServletRequest request) {
+        String slug = request.getRequestURI().replaceAll("^/+|/+$", "");
+        if (!tutorials.has(slug)) {
+            return ResponseEntity.notFound().build();
+        }
+        Resource r = resourceLoader.getResource("classpath:/static/" + slug + "/index.html");
+        if (!r.exists()) {
+            return ResponseEntity.notFound().build();
+        }
+        try {
+            return ResponseEntity.ok()
+                    .cacheControl(CacheControl.noCache())
+                    .contentType(new MediaType("text", "html", StandardCharsets.UTF_8))
+                    .body(r.getInputStream().readAllBytes());
+        } catch (IOException e) {
+            return ResponseEntity.internalServerError().build();
         }
     }
 

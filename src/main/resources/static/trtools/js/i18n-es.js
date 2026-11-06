@@ -33,6 +33,8 @@ window.__TWT_ES = {
   "nav.sectionPlugins": "Descargas de plugins",
   "nav.sectionFriends": "Sitios amigos",
   "nav.friendLeaf": "Tutorial de modding tModLoader de Leaf",
+  "nav.sectionTutorials": "Tutoriales del sitio",
+  "nav.tutFxMask": "Tutorial de máscaras y ruido para efectos",
   "nav.bannerTag": "Sitio amigo",
   "nav.bannerGo": "Visitar",
   "nav.asepritePlugin": "Extensión de Aseprite",
