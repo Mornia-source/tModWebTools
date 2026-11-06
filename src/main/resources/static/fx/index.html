@@ -226,58 +226,58 @@ html{scroll-padding-top:84px}
 <p class="meta">2026/11/6 &nbsp;|&nbsp; 🔖 进阶 、绘制 、特效</p>
 <p class="meta">面向 tModLoader 的特效制作</p>
 <hr>
-<p><b>前置知识：</b>向量、三角函数；知道什么是纹理和 UV 坐标会更轻松。</p>
-<p>面向 tModLoader（FNA / XNA 着色器）特效制作者。为什么一堆看起来“乱七八糟”的黑白图喂给着色器，特效质感就上去了？怎样自己做出来、怎样接进游戏？</p>
-<div class="callout"><b class="h">特别提醒</b>本页的写法面向 tModLoader 使用的 FNA / XNA 着色器（HLSL，<code>ps_2_0</code> / <code>ps_3_0</code>）。网页里为了能实时调参，把它们移植成了 WebGL 的 GLSL，逻辑一一对应，函数名换成了 <code>fract / mix / clamp</code> 这一套。遇到看不懂的写法，先看“拆开来看”那几张中间图。</div>
-<p>全页每个示例都是<b>可以拖滑块的实时画面</b>：着色器是从真实项目的 HLSL 移植成 WebGL 的，参数默认值就是它们在游戏里实际用的值，点「复位为模组实际值」即可回到原样。噪声、遮罩全部程序生成，没有用任何外部图片。</p>
-<p>示例的着色器都移植自真实项目，每一节末尾的“参考实现”里写明了出处文件。<span class="badge">网页移植未与游戏逐像素比对：未实测</span></p>
+<p><b>需要先懂点什么：</b>会一点向量和 sin、cos 就行。要是还知道“纹理”和“UV 坐标”是什么（UV 就是图片上每个点的位置：左上角是 (0,0)，右下角是 (1,1)），读起来会轻松很多。</p>
+<p>这篇是写给做 tModLoader 特效的人看的。你可能见过这种事：一堆看着乱七八糟的黑白图，丢给着色器以后，特效一下子就有质感了。这是为什么？这些图怎么自己做？又怎么放进游戏里？这篇就一件一件讲清楚。</p>
+<div class="callout"><b class="h">先说明一件事</b>tModLoader 用的着色器是 FNA / XNA 那一套（写 HLSL，版本是 <code>ps_2_0</code> / <code>ps_3_0</code>）。网页没法直接跑 HLSL，所以我把它们改写成了网页能跑的 WebGL（GLSL）。意思是一样的，只是有些函数换了名字，比如 <code>frac</code> 变成 <code>fract</code>，<code>lerp</code> 变成 <code>mix</code>，<code>saturate</code> 变成 <code>clamp</code>。哪行代码看不懂，就先看看“中间图”（把过程拆开来的那几张小图），一般一眼就明白了。</div>
+<p>页面里每个例子都是<b>能拖滑块的实时画面</b>。着色器是从真实项目里的 HLSL 改过来的，滑块的默认值就是它们在游戏里真正用的值。乱拖一气之后，点「复位为模组实际值」就能回到原样。里面用到的噪声、遮罩全是程序现算出来的，没有用任何外部图片。</p>
+<p>每个例子都来自真实项目，每一节最后的“参考实现”会告诉你原文件在哪。<span class="badge">网页版和游戏里的画面没有逐像素对比过：未实测</span></p>
 <hr>
 
-<div class="callout" style="margin-top:20px"><b class="h">怎么读这个页面</b>
-每个示例下面的控件标签有三种标记：<i class="tag t-u">模组 uniform</i> 是参考实现里真有的参数；<i class="tag t-c">模组里写死的常数</i> 在参考实现里是写死的数，这里开放出来让你体会它的作用；<i class="tag t-e">教学扩展</i> 是为了演示加的开关，游戏里没有。
+<div class="callout" style="margin-top:20px"><b class="h">看例子的时候</b>
+每个例子下面的滑块都带一个小标签，告诉你它是哪一种：<i class="tag t-u">模组 uniform</i> 表示这是原代码里真有的参数；<i class="tag t-c">模组里写死的常数</i> 表示原代码里这个数是写死的，我在这里把它做成滑块，是想让你看看它到底管什么；<i class="tag t-e">教学扩展</i> 表示是为了讲解额外加的开关，游戏里没有。
 </div>
 
 <div class="part">第一部分——基础入门</div>
 <!-- ============ 1 ============ -->
 <section id="s1">
-<h2>1 认识这些图 <small>灰度即信息</small></h2>
-<p>特效里的“乱图”大多是<b>灰度的数据图</b>：它们不是用来直接看的，而是被着色器当成<b>数字</b>读取。同一个灰度值 0.3，可以是“亮度 30%”，可以是“只显示 30%”，也可以是“阈值超过 0.3 就消失”。解释权在着色器手里。下面是项目与几个参考模组里反复出现的 12 类图，全是程序生成的：</p>
+<h2>1 先认识这些“乱图” <small>黑白图其实是一堆数字</small></h2>
+<p>特效里用的那些“乱图”，大多是<b>黑白（灰度）的数据图</b>。它们不是拿来直接看的，着色器会把每个点的灰度当成一个<b>数字</b>来读。同一个数 0.3，可以当成“亮度 30%”，可以当成“只显示 30%”，也可以当成“比 0.3 大的地方就消失”，具体怎么用，是你在着色器里自己定的。下面这 12 种图，在真实项目和几个参考模组里反复出现，都是程序现算出来的：</p>
 <div class="demo" data-demo="gallery"></div>
-<p>试着把“显示方式”切到<b>二值化</b>：你会发现不同的噪声被阈值切开后形状完全不同——云状噪声切出成团的块，Voronoi 切出细胞，脊状噪声切出细线。<b>选哪种噪声，基本就决定了特效的“性格”。</b></p>
+<p>试着把“显示方式”切到<b>二值化</b>（就是只分黑白两色：超过某个值算白，没超过算黑）：同一个阈值，不同的噪声切出来的形状完全不同。云状噪声切出一团一团的块，Voronoi 切出一个个细胞，脊状噪声切出细线。<b>所以选哪种噪声，基本就定下了这个特效是什么味道。</b></p>
 
 <h3>同一张噪声，四种用法</h3>
-<p>下面四格用的是<b>完全相同</b>的一张 fbm，区别只在着色器怎么读它。这是整篇教程的核心思想：</p>
+<p>下面四个小格用的是<b>同一张</b> fbm 噪声，区别只是着色器读它的方式不一样。这是整篇教程最核心的想法：</p>
 <div class="demo" data-demo="interpret"></div>
 <ul>
-<li>把<b>叠加层数</b>拖到 1：只有低频的大块，像模糊的云；拖到 6：低频打底、高频补细节。fbm 就是“多层不同频率的噪声叠加”，低频决定大形状，高频决定毛边与颗粒。</li>
-<li>② 的阈值与软边宽度，就是后面“侵蚀 / 溶解”的原型；③ 里噪声被当成偏移量，就是“域扭曲”的原型；④ 是“色带映射”的原型。</li>
+<li>把<b>叠加层数</b>拖到 1：只剩大块的形状，像一团模糊的云。拖到 6：大块打底，小颗粒补细节。fbm 其实就是“把好几层粗细不同的噪声叠在一起”：粗的那层决定大体形状，细的那层负责边缘的毛刺和颗粒。</li>
+<li>② 里的阈值和软边宽度，就是后面“侵蚀 / 溶解”的雏形；③ 把噪声当成“往哪边挪”的偏移量，就是后面“域扭曲”的雏形；④ 是“色带映射”的雏形。后面几章会一个个展开。</li>
 </ul>
 
-<h3>黑白图的几个基本事实</h3>
+<h3>黑白图要注意的几件事</h3>
 <div class="tw"><table>
 <tr><th>问题</th><th>要点</th></tr>
-<tr><td>黑色等于透明吗？</td><td>不一定。PNG 可以 RGB 是黑白图而 Alpha 全 255，直接 Draw 会盖一块黑底。先决定“灰度怎么变成覆盖度”，再决定混合方式。</td></tr>
-<tr><td>R / G / B 能存不同东西吗？</td><td>能，这是常见做法：例如遮罩 R = 形体软边、G = 内部深度、B = 沿身位置（第 2 章）；位移图 R = 方向角、G = 幅度（第 8 章）。因此<b>数据图不要随便调色、转灰度、做色彩管理</b>。</td></tr>
-<tr><td>0.5 是中性值吗？</td><td>看编码。常见 XY 位移用 0.5 表示不位移；而第 8 章的 R/G 编码里 G = 0 才是不位移。每张图都要写清楚编码（见第 10 章“交付说明”）。</td></tr>
-<tr><td>要不要无缝平铺？</td><td>要滚动（<code>uv + time</code>）的图必须无缝，并用 Wrap 采样；形体遮罩要 Clamp 且四周留黑边。</td></tr>
-<tr><td>程序生成还是手绘？</td><td>手绘能精确设计疏密与方向；程序噪声适合连续参数控制。两者可以混用：本页全部用程序生成，护盾 / 激光这类效果完全可以只靠程序噪声做出来。</td></tr>
+<tr><td>黑色就是透明吗？</td><td>不一定。一张 PNG 可以 RGB 是黑白的、Alpha 却全是 255（完全不透明），直接画出来就是一块黑底。所以要先想好：灰度要怎么变成“盖住多少”，再想怎么混合。</td></tr>
+<tr><td>R、G、B 三个通道能存不同的东西吗？</td><td>能，而且很常见。比如遮罩图里 R 存形状的软边，G 存里面有多深，B 存沿身体的位置（第 2 章）；位移图里 R 存方向角，G 存挪多远（第 8 章）。所以<b>这类数据图千万别随手调色、转灰度，也别做色彩管理</b>，一调数据就坏了。</td></tr>
+<tr><td>0.5 就是“不动”吗？</td><td>要看这张图是怎么约定的。常见的 XY 位移图里，0.5 表示不动；但第 8 章那种 R/G 编码里，G = 0 才是不动。所以每张图都要写清楚自己的约定（第 10 章的“交付说明”会教你怎么写）。</td></tr>
+<tr><td>要不要做成无缝平铺？</td><td>要滚动的图（<code>uv + time</code>）必须无缝，采样方式用 Wrap（超出边界就从另一边接着取）。形状遮罩则要用 Clamp（超出边界就取边上那个点），并且四周留一圈黑边。</td></tr>
+<tr><td>手绘好，还是程序生成好？</td><td>手绘能精确决定哪里密、哪里疏、朝哪个方向；程序生成的噪声适合用滑块连续调参数。两种可以混着用。这页的图全是程序生成的，护盾、激光这类效果完全可以只靠程序噪声做出来。</td></tr>
 </table></div>
-<div class="src"><b>参考实现：</b>fbm / vnoise / hash 三个函数是各个着色器共用的“公共部分”（<code>Tools/Shaders/LaserBeam.fx</code> 等）；灵灾把现成灰度噪声放在 <code>ExtraTextures/GreyscaleGradients/</code>（BlobbyNoise、HarshNoise、MeltyNoise、WorleyNoise…）；星河放在 <code>Assets/Noise/</code>；森罗万象放在 <code>常用贴图资源/纹理图</code>。</div>
+<div class="src"><b>参考实现：</b>fbm / vnoise / hash 这三个函数，是各个着色器里都会复制一份的“公共代码”（比如 <code>Tools/Shaders/LaserBeam.fx</code>）。灵灾把现成的灰度噪声图放在 <code>ExtraTextures/GreyscaleGradients/</code>（BlobbyNoise、HarshNoise、MeltyNoise、WorleyNoise…）；星河放在 <code>Assets/Noise/</code>；森罗万象放在 <code>常用贴图资源/纹理图</code>。</div>
 </section>
 
 <!-- ============ 2 ============ -->
 <section id="s2">
-<h2>2 形体遮罩 <small>用 SDF 画出一个“软边”的形体</small></h2>
-<p>特效要有“确定的外形”（一把锤子、一根气流柱、一面盾），同时边界又要能被噪声啃咬、翻卷。做法是：先用<b>有向距离场 SDF</b>描述形状（到轮廓的距离，内部为负），再用 <code>smoothstep</code> 把距离变成<b>软边的 0~1 遮罩</b>。软边越宽，后面噪声能“啃”进去的空间越大。</p>
+<h2>2 形状遮罩 <small>用 SDF 画一个边缘柔和的形状</small></h2>
+<p>特效要有一个“说得清的外形”（一把锤子、一根气流柱、一面盾），同时它的边缘又得能被噪声“咬”出毛边、翻出波纹。做法分两步：先用<b>有向距离场（SDF）</b>描述形状，也就是“这个点离轮廓有多远，在轮廓里面就记成负数”；再用 <code>smoothstep</code> 把这个距离变成<b>边缘柔和的 0~1 遮罩</b>。边缘越柔，后面噪声能“啃”的余地就越大。</p>
 <ol>
-<li>用圆角矩形 / 圆 / 胶囊的 SDF 拼出外形，取 <code>min</code> 合并。</li>
-<li><b>R 通道</b> = <code>1 - smoothstep(-内宽, 外宽, 距离)</code>：边界附近是一段渐变，而不是 0/1 的硬切。</li>
-<li><b>G 通道</b> = <code>clamp(-距离 / 深度范围, 0, 1)</code>：越靠中心越大，用来做“中心更亮、更厚”。</li>
-<li><b>四周留出边</b>（软边外溢要有地方放，否则被贴图边缘切掉）。</li>
-<li>启动时在 CPU 生成一次并缓存；卸载时记得释放（本项目踩坑记录 13.31）。</li>
+<li>用圆角矩形、圆、胶囊这些简单形状的 SDF 拼出你要的外形，拼的时候取 <code>min</code> 就是把它们合在一起。</li>
+<li><b>R 通道</b> = <code>1 - smoothstep(-内宽, 外宽, 距离)</code>：边缘附近是一段渐变，而不是 0 和 1 之间的硬切。</li>
+<li><b>G 通道</b> = <code>clamp(-距离 / 深度范围, 0, 1)</code>：越靠近中心数越大，后面可以拿它做“中间更亮、更厚”。</li>
+<li><b>图的四周要留空</b>：边缘柔化会往外扩，没留位置的话就被图的边缘一刀切掉了。</li>
+<li>游戏启动时在 CPU 上生成一次并存起来；卸载时记得释放掉（本项目踩过的坑，记录在 13.31）。</li>
 </ol>
 <div class="demo" data-demo="mask"></div>
-<p>拖“向外宽度”：第三格硬切永远是锯齿边，第四格（遮罩 + 噪声再阈值）随软边变宽，边界被啃出的毛边越来越明显。把“噪声扰动幅度”拖到 0，第四格就退化成光滑的形体——<b>形体由遮罩决定，毛边由噪声决定</b>，两件事分开调。</p>
+<p>试着拖“向外宽度”：第三格那个硬切的边永远是锯齿；第四格（遮罩加噪声再取阈值）随着边缘变柔，被咬出来的毛边越来越明显。再把“噪声扰动幅度”拖到 0，第四格就变回一个光滑的形状。<b>形状由遮罩决定，毛边由噪声决定，这两件事是分开调的。</b></p>
 <pre><code>// 遮罩贴图的生成（CPU，一次性）
 float sd = Sdf(p);                              // 负 = 内部
 float m = 1f - Smooth(-inner, outer, sd);       // R：软边形体
@@ -290,34 +290,34 @@ data[i] = new Color(m, depth, 0f, 1f);</code></pre>
 <!-- ============ 3 ============ -->
 <section id="s3">
 <h2>3 噪声做侵蚀与溶解 <small>阈值 + 噪声 + 亮边</small></h2>
-<p>溶解的本质只有一句：<b>让每个像素带一个“消失时刻”，时间到了才消失</b>。这个“消失时刻”由一张噪声图提供，所以消失是一块一块的，而不是整体淡出。</p>
+<p>溶解说白了就一句话：<b>给每个像素定一个“消失的时间”，时间一到它就没了</b>。这个“消失时间”由一张噪声图来给，所以消失是一块一块地发生的，而不是整张图一起慢慢变淡。</p>
 
-<h3>3.1 最小工作台</h3>
-<div class="callout"><b class="h">3.1~3.4 的示例人物</b>用的是原版 NPC <b>渔夫</b>（<code>NPC_369</code> 第 0 帧，40×56，四周补了透明边），取自本机 <code>ModSources/泰拉材质提取/</code>，已内嵌进 <code>angler.js</code>。想换成别的角色，替换 <code>angler.png</code> / <code>angler.js</code> 即可。贴图版权属 Re-Logic，仅用于本机教学，不随模组发布。</div>
+<h3>3.1 先做一个最简单的溶解</h3>
+<div class="callout"><b class="h">3.1~3.4 里的示例人物</b>是原版 NPC <b>渔夫</b>（<code>NPC_369</code> 第 0 帧，40×56，四周补了透明边），取自本机 <code>ModSources/泰拉材质提取/</code>，已经内嵌在 <code>angler.js</code> 里。想换成别的角色，替换 <code>angler.png</code> / <code>angler.js</code> 就行。贴图版权属于 Re-Logic，这里只用来演示效果。</div>
 <ol>
-<li>保留物体原有的 Alpha 作为基础轮廓。</li>
-<li>取噪声 <code>n</code>（0~1），随进度提高阈值 <code>thr</code>；<code>n &lt; thr</code> 的像素消失。</li>
-<li>在阈值附近留一条窄带 <code>[thr, thr+edge)</code> 涂成亮色，做“烧边”。</li>
-<li>阈值要最终越过噪声的最大值，才能退净。<b>注意：fbm 的实际取值只在 0.2~0.8 左右，不拉伸到 0~1 的话，进度的头尾会白白“空转”。</b></li>
+<li>先保留物体原本的 Alpha（透明度），当作基本轮廓。</li>
+<li>取一个噪声值 <code>n</code>（0~1）。随着进度，把阈值 <code>thr</code> 一点点调高，<code>n &lt; thr</code> 的像素就消失。</li>
+<li>在阈值附近留一条窄窄的带子 <code>[thr, thr+edge)</code>，涂成亮色，就是“烧焦的边”。</li>
+<li>阈值最后要超过噪声的最大值，才能消失干净。<b>注意：fbm 噪声实际只在 0.2~0.8 左右波动。如果不先把它拉伸到 0~1，进度条的开头和结尾那一段都是白白空转，看不出变化。</b></li>
 </ol>
 <div class="demo" data-demo="dissolve"></div>
-<p>切换噪声类型：云状 = 成团蚀退，颗粒 = 细碎散落，拉伸条纹 = 出现明显条带。<b>想要什么消失方式，就先挑什么噪声。</b></p>
+<p>切换噪声类型试试：云状的是一团一团地消退，颗粒的是细碎地散掉，拉伸条纹的会出现明显的条带。<b>想要什么样的消失效果，就先挑对应的噪声。</b></p>
 
-<h3>3.2 噪声槽：把噪声图放进第二个纹理槽做溶解</h3>
-<p>最常见的接法：精灵用 <code>s0</code>，噪声图放纹理槽 <code>s1</code>，噪声坐标 = 精灵坐标 × 缩放 + 偏移。偏移可以绑到世界坐标，让纹样不随精灵抖动。</p>
+<h3>3.2 把噪声图放进第二个纹理槽</h3>
+<p>最常见的接法是：精灵（角色图）用纹理槽 <code>s0</code>，噪声图放在槽 <code>s1</code>，噪声的坐标 = 精灵坐标 × 缩放 + 偏移。偏移量如果绑在世界坐标上，花纹就不会跟着精灵抖来抖去。</p>
 <div class="demo" data-demo="calDissolve"></div>
 <pre><code>float noise = tex2D(noiseTexture, coords * noiseScale + sampleOffset).r;
 if (dissolveIntensity > noise) {
     if (dissolveIntensity - transitionOffset &lt; noise) { color = transitionColor; color.a = a; }  // 亮边
     else color.a = 0;                                                                                 // 已消失
 }</code></pre>
-<p>换成“云团（原样）”再拖进度：噪声值域窄，进度条要拖很久才有变化，且最后一截拖不完。这就是为什么常见的素材图会做成“高对比（HarshNoise / MeltyNoiseHighContrast）”。</p>
+<p>换成“云团（原样）”再拖进度你会发现：噪声的数值范围很窄，进度条拖了半天没变化，最后一小段还拖不完。所以大家常用的素材图都会做成“高对比”的（比如 HarshNoise、MeltyNoiseHighContrast）。</p>
 <div class="src"><b>参考实现：</b>灵灾 <code>Effects/Dissolve.fx</code>，C# 侧见 <code>NPCs/DevourerofGods/DevourerofGodsBody.cs</code>（噪声图设到 <code>Textures[1]</code>，<code>SamplerStates[1] = LinearWrap</code>）。</div>
 
-<h3>3.3 噪声图当“到达时间”：让裂纹从一点蔓延</h3>
-<p>除了“阈值”，噪声（或一张专门画的渐变图）还可以当<b>时间图</b>：每个像素记着“什么时候开始发生”。再配一张<b>裂纹图</b>决定“发生后长什么样”。裂纹就会从某个起点沿着进度图的等值线蔓延开，而不是同时亮起。</p>
+<h3>3.3 把噪声当“到达时间”：让裂纹从一个点扩散开</h3>
+<p>除了当“阈值”，噪声（或者专门画的一张渐变图）还能当<b>时间表</b>：每个像素上记着“我什么时候开始变”。再配一张<b>裂纹图</b>，决定“开始变了之后长什么样”。这样裂纹就会从某个起点，顺着“时间表”的等高线一路蔓延开，而不是所有地方同时亮起来。</p>
 <div class="demo" data-demo="slCracks"></div>
-<p>切到“进度图”看：它是从一点向外的渐变加一点噪声扰动；“裂纹图”是脊状噪声的细线。两张图各管一件事——<b>进度图管蔓延的先后与形状，裂纹图管纹样</b>，可以独立替换。</p>
+<p>切到“进度图”看看：它是从一个点向外的渐变，再加一点噪声扰动；“裂纹图”则是脊状噪声画出来的细线。两张图各管各的：<b>进度图管“先裂哪、后裂哪”，裂纹图管“裂成什么花纹”</b>，想换哪张就换哪张，互不影响。</p>
 <pre><code>float dist = tex2D(progressionMap, st).x;             // 到达时间
 float factor = min(1.0, (uTime - dist) * 4.0);        // 到达后 0.25 时间内渐显
 if (uTime > dist) {
@@ -326,23 +326,23 @@ if (uTime > dist) {
 }</code></pre>
 <div class="src"><b>参考实现：</b>星河 <code>Effects/Source/MagmaCracks.fx</code>，C# 见 <code>Content/Bosses/VitricBoss/NPCs.VitricBoss.cs</code> 的死亡阶段（<code>CrackMap</code>、<code>ProgressionMap</code>）。</div>
 
-<h3>3.4 小像素素材：用“两级块状阈值”裁切</h3>
-<p>像素风素材最怕 Alpha 半透明淡出，因为会出现不属于像素风的灰边。更好的做法：阈值图用<b>粗块 + 细块</b>两层随机值合成，只输出 0 或 1 的裁切；已经被裁掉的像素不会因为刷新而回来（随机值只依赖像素格子，不依赖时间）。再叠一层彩色“信号”色块、横向错位，就是故障风格。</p>
+<h3>3.4 像素风小图：用“大块加小块”的阈值来切</h3>
+<p>像素风的素材最怕半透明淡出，因为会冒出一圈不属于像素风的灰边。更好的办法是：阈值图用<b>粗块和细块</b>两层随机值叠起来，结果只有“留”或“切掉”两种。而且切掉的像素不会因为刷新又回来，因为随机值只跟像素所在的格子有关，跟时间没关系。再叠一层彩色的“信号”色块，横着错位一下，就是故障风。</p>
 <div class="demo" data-demo="corpse"></div>
-<p>把“看哪一层”切到<b>消解阈值图</b>，这就是那张“乱图”本身：一块块 5×4 的粗块加 2×2 的细块。进度只是在这张图上抬高水位线。</p>
+<p>把“看哪一层”切到<b>消解阈值图</b>，你看到的就是那张“乱图”本身：一块块 5×4 的大块，再加 2×2 的小块。消解进度其实就是在这张图上把水位线一点点抬高。</p>
 <pre><code>float coarse = hash21(floor(px / float2(5, 4)) + 113);
 float fine   = hash21(floor(px / 2.0) + 271);
 float threshold = 0.04 + coarse * 0.72 + fine * 0.22;     // 稳定的两级遮罩
 clip(threshold - dissolve);                                // 被裁掉就不再出现</code></pre>
 <div class="src"><b>参考实现：</b>TLTOWD 的 <code>Tools/Shaders/CorpseSignal.fx</code>，说明见 <code>Docs/系统/尸块信号消解.md</code>。</div>
 
-<h3>3.5 阈值 + 噪声扰动形体：气体、烟雾、能量体</h3>
-<p>把 3.1 倒过来用：不是让物体消失，而是让<b>外形边界被噪声啃出毛边</b>。形体场 = 遮罩 + 噪声扰动；再对形体场取阈值。关键是一个“化形程度”参数 <code>uForm</code>：低时噪声压过遮罩，只剩翻卷的云；高时遮罩占主导，外形清楚、边缘毛糙。形体场刚越过阈值的那一圈再涂成<b>亮带</b>，就是“边缘一圈发白”的来源。</p>
+<h3>3.5 用阈值和噪声“咬”出形状：气体、烟雾、能量体</h3>
+<p>把 3.1 反过来用：不是让东西消失，而是让<b>外形的边缘被噪声咬出毛边</b>。做法是：形体场 = 遮罩 + 噪声扰动，然后对形体场取阈值。关键是一个叫“化形程度”的参数 <code>uForm</code>：它低的时候噪声压过遮罩，只剩一团翻滚的云；它高的时候遮罩占主导，外形清楚，只有边缘毛毛的。形体场刚好超过阈值的那一圈，再涂成<b>亮带</b>，就是“边缘一圈发白”的来源。</p>
 <div class="demo" data-demo="qi"></div>
 <ol>
-<li>先把“看哪张中间图”依次切一遍：<b>遮罩 R → 噪声 n → 形体场 field → 阈值后的 body → 边缘亮带 rim</b>。最终效果就是这几张“乱图”的乘加。</li>
-<li>拖“化形程度”从 0 到 1：气团逐渐凝成外形。点预设“正在化形”对比。</li>
-<li>把“域扭曲强度”拖到 0：云纹变成平淡的圆斑；拖到 3：云被卷成漩涡。（下一章细讲）</li>
+<li>先把“看哪张中间图”依次切一遍：<b>遮罩 R → 噪声 n → 形体场 field → 阈值后的 body → 边缘亮带 rim</b>。最后看到的效果，其实就是这几张“乱图”乘一乘、加一加的结果。</li>
+<li>把“化形程度”从 0 拖到 1：气团慢慢凝成外形。再点一下预设“正在化形”，对比看看。</li>
+<li>把“域扭曲强度”拖到 0：云纹变成平平的圆斑；拖到 3：云被卷成漩涡。（下一章细讲。）</li>
 </ol>
 <pre><code>float field = m * lerp(0.8, 1.0, uForm) + (n - 0.5) * lerp(2.1, 0.85, uForm);   // 遮罩 + 噪声
 float thr   = lerp(0.74, 0.42, uForm);
@@ -351,59 +351,59 @@ float rim   = exp(-pow((field - (thr + 0.14)) / 0.13, 2.0)) * (0.2 + 0.85 * stre
 <div class="src"><b>参考实现：</b>TLTOWD 林德薇恩的“气”：<code>Tools/Shaders/QiGas.fx</code> + <code>QiMasks.cs</code>（蓝、橙两种气，锤子 / 气流柱 / 鞭 / 云团共用一个着色器）。</div>
 
 <h3>3.6 护盾：溶解 + 亮边 + 受击涟漪</h3>
-<p>护盾把前面几招全用上了：强度下降时按噪声溶解（缺口边缘有亮线），内部只有很淡的 Voronoi 脉络与云斑，受击点生成向外扩散的细环与热点。<b>在盾上点击</b>试试受击。</p>
+<p>护盾把前面几招全用上了：强度下降时，按噪声一块块溶解（缺口边缘有一圈亮线）；盾的里面只有很淡的 Voronoi 纹路和云斑；被打中的地方会冒出向外扩散的细圆环和一个亮点。<b>在盾上点一下</b>，试试被打中的效果。</p>
 <div class="demo" data-demo="shield"></div>
 <div class="src"><b>参考实现：</b><code>Tools/Shaders/ShieldShell.fx</code>（<code>uStrength</code> 驱动溶解，<code>uImpacts[4]</code> 传受击点），C# 见 <code>Content/NPCs/Bosses/Prts/PrtsShield.cs</code>。</div>
 </section>
 
 <!-- ============ 4 ============ -->
 <section id="s4">
-<h2>4 域扭曲与流动 <small>让气体、等离子“活”起来</small></h2>
-<p>单层噪声平移，只会看起来像一张图在滑。要有“翻涌”，需要<b>域扭曲</b>：先算两张低频噪声当作偏移量 <code>w</code>，再去扰动真正要用的那一层采样位置：<code>fbm(p + w * 强度)</code>。因为偏移量本身也在随时间变化，纹样会不断自我变形，而不是平移。</p>
+<h2>4 域扭曲与流动 <small>让气体、等离子看起来是“活的”</small></h2>
+<p>只让一层噪声平移，看起来就是一张图在滑，没有“翻涌”的感觉。想要翻涌，要用<b>域扭曲</b>：先算两张低频噪声，当作“偏移量” <code>w</code>，再用它去推动真正要用的那层噪声的采样位置：<code>fbm(p + w * 强度)</code>。因为这个偏移量自己也在随时间变，花纹就会不停地自己变形，而不只是平移。</p>
 <div class="demo" data-demo="warp"></div>
-<p>三格同样的坐标和时间；把“域扭曲强度”拖到 0，第三格和第一格就一模一样。左格是“滑动的图”，右格是“活的气体”。</p>
+<p>三格用的是一样的坐标和时间。把“域扭曲强度”拖到 0，第三格和第一格就一模一样了。左边那格是“滑动的图”，右边那格才是“活的气体”。</p>
 <pre><code>float2 w = float2(fbm(p + float2(0, t * 0.25)), fbm(p + float2(5.2, 1.3 - t * 0.2))) - 0.5;
 float n = fbm(p + w * uWarp);          // 2~3 左右就足够卷</code></pre>
 <h3>4.1 等离子激光</h3>
-<p>一束激光是一块拉长的四边形（U 沿光束，V 横跨）。把它拆成几层：<b>湍流外辉</b>（域扭曲 fbm 调制的宽光晕）、<b>能量丝</b>（相位被噪声扭曲的正弦条纹）、<b>脊状电脉络</b>（<code>1-|2n-1|</code> 的高次幂）、<b>闪烁的白热细核</b>、偶发的电弧和飞溅的火花，最后两端分别做枪口热斑和被噪声撕碎的末端。拖“点亮进度”和“半宽”看每一层的作用。</p>
+<p>一束激光，其实是一块拉得很长的四边形（U 方向顺着光束，V 方向横跨光束）。把它拆成几层来做：<b>湍流外辉</b>（用域扭曲的 fbm 调出来的宽光晕）、<b>能量丝</b>（相位被噪声扭歪的正弦条纹）、<b>脊状电脉络</b>（<code>1-|2n-1|</code> 的高次幂）、<b>闪烁的白热细核</b>，再加上偶尔出现的电弧和飞溅的火花；最后两头各处理一下：枪口那头是一个热斑，另一头被噪声撕碎。拖“点亮进度”和“半宽”，看每一层各起什么作用。</p>
 <div class="demo" data-demo="laser"></div>
 <div class="src"><b>参考实现：</b><code>Tools/Shaders/LaserBeam.fx</code>，C# 见 <code>Content/NPCs/Bosses/Prts/PrtsLaser.cs</code>（长度 / 半宽 / 亮度 / 点亮进度都是参数）。长度与半宽的默认值是示例值，未实测。</div>
 <h3>4.2 等离子球</h3>
-<p>球内的翻涌靠<b>螺旋坐标</b>：把采样点沿角度旋转 <code>半径×卷曲 − 时间</code>，半径越大转得越滞后，噪声就被“拧”起来了；再用一层脊状噪声做亮脉络，边缘做菲涅尔亮环，中心白热，球外一圈柔光。试着把“螺旋卷曲”拖到 0。</p>
+<p>球里面那种翻涌感，靠的是<b>螺旋坐标</b>：把采样点按角度转一下，转的量是 <code>半径×卷曲 − 时间</code>，离中心越远转得越慢（滞后），噪声就被“拧”起来了。再叠一层脊状噪声当亮的脉络，边缘做一圈菲涅尔亮环（边缘更亮的效果），中心是白热的，球外还有一圈柔光。试试把“螺旋卷曲”拖到 0。</p>
 <div class="demo" data-demo="orb"></div>
 <div class="src"><b>参考实现：</b><code>Tools/Shaders/PlasmaOrb.fx</code>，<code>Content/NPCs/Bosses/Prts/PrtsOrbFx.cs</code>。</div>
 </section>
 
 <!-- ============ 5 ============ -->
 <section id="s5">
-<h2>5 渐变与色带映射 <small>灰度 → 颜色</small></h2>
-<p>灰度图只负责“强弱”，颜色是着色器另外决定的。最简单是灰度乘以主色，但这样只有“亮度”变化。更高级的做法是<b>色带映射（Ramp）</b>：把灰度当横坐标去查一条色带——低值深红、中值红、高值近白，亮处自然“烧白”，层次一下就出来了。色带可以是着色器里的几个色标，也可以是美术画的一条渐变图。</p>
+<h2>5 渐变与色带映射 <small>把灰度变成颜色</small></h2>
+<p>灰度图只管“强弱”，颜色是着色器另外决定的。最简单的做法是灰度乘上一个主色，但这样只有亮暗的变化。更好的办法叫<b>色带映射（Ramp）</b>：拿灰度值当横坐标，去一条颜色渐变条上取色。低的地方取深红，中间取红，高的地方取接近白色，亮的地方自然就“烧白”了，层次一下子就出来。这条色带可以是着色器里写的几个颜色，也可以是美术画的一张渐变图。</p>
 <div class="demo" data-demo="ramp"></div>
-<p>点预设比较：同一张灰度换不同色带，立刻是不同的材质。底下那条就是色带本身。色带里“最亮的一端是白”是发光感的关键。</p>
+<p>点上面的预设比较一下：同一张灰度图，换一条色带，立刻就是不同的材质。下面那条就是色带本身。色带里“最亮的那一头是白色”，是发光感的关键。</p>
 <h3>5.1 两种颜色的混合：蓝橙过渡</h3>
-<p>要在同一个效果里从一种颜色过渡到另一种（蓝气→橙气），别直接用位置做渐变，而是<b>让噪声搅乱交界</b>：混合权重 = 过渡轴 + 偏置 + (噪声−0.5)×湍流。交界就会呈现成丝状、斑驳的交错，而不是一条整齐的线。</p>
+<p>想在同一个效果里从一种颜色过渡到另一种（比如蓝气变橙气），别直接按位置做渐变。更好的办法是<b>用噪声把交界处搅乱</b>：混合权重 = 过渡轴 + 偏置 + (噪声−0.5)×湍流。这样交界就会变成丝丝缕缕、斑斑驳驳的样子，而不是一条整整齐齐的线。</p>
 <div class="demo" data-demo="mix"></div>
 <div class="src"><b>参考实现：</b>PRTS 红色带：<code>uEdge → uMid → uCore</code>（<code>PrtsLaser.cs</code> 里 (.8,.08,.2) → (1,.25,.38) → (1,.93,.95)）；蓝橙过渡：<code>QiGas.fx</code> 的 <code>mixv</code>。</div>
 </section>
 
 <!-- ============ 6 ============ -->
 <section id="s6">
-<h2>6 拉伸细丝、流纹、点阵、迷宫纹 <small>有方向的细节</small></h2>
-<p>“有方向”的细节让特效看起来有流向：气流向上、能量沿拖尾涌动。做法有三种：</p>
+<h2>6 拉伸细丝、流纹、点阵、迷宫纹 <small>带方向感的细节</small></h2>
+<p>“有方向感”的细节，能让特效看起来有流向：气流往上飘，能量顺着拖尾涌。有三种常用做法：</p>
 <ul>
-<li><b>拉伸噪声</b>：沿流向的坐标缩小、垂直方向放大（<code>fbm(float2(along * 0.5, side * 2.6))</code>），噪声就变成顺流向的细丝。</li>
-<li><b>脊状噪声的等值线</b>：<code>1-|2n-1|</code> 在 n=0.5 处最亮，再 <code>smoothstep</code> 收窄，得到细线脉络，叫“迷宫纹”。</li>
-<li><b>点阵</b>：<code>floor</code> 切格子，每格用 <code>hash</code> 决定亮不亮，再画圆点；把格子坐标随时间滚动，就是上升的点。</li>
+<li><b>拉伸噪声</b>：沿着流动方向把坐标缩小、垂直方向把坐标放大（<code>fbm(float2(along * 0.5, side * 2.6))</code>），噪声就变成顺着流向的细丝。</li>
+<li><b>脊状噪声的等值线</b>：<code>1-|2n-1|</code> 在 n=0.5 的地方最亮，再用 <code>smoothstep</code> 收窄，就得到一条条细线脉络，大家叫它“迷宫纹”。</li>
+<li><b>点阵</b>：用 <code>floor</code> 把画面切成格子，每格用 <code>hash</code>（给每个格子一个随机数）决定亮不亮，再画成圆点；让格子坐标随时间滚动，就是一串往上飘的点。</li>
 </ul>
 <h3>6.1 把几层叠成一根能量柱</h3>
-<p>先逐个关掉右边的层，看每层各负责什么：柱身包络给体积，迷宫纹给内部脉络，点阵给上升感，火舌给参差的边缘，底环给落点。</p>
+<p>先把右边的层一个个关掉，看每一层是干什么的：柱身的包络管整体的体积感，迷宫纹管内部的脉络，点阵管往上升的感觉，火舌管参差不齐的边缘，底环管落地的位置。</p>
 <div class="demo" data-demo="aura"></div>
 <div class="src"><b>参考实现：</b><code>Tools/Shaders/AuraColumn.fx</code>，<code>Content/NPCs/Bosses/Prts/PrtsAura.cs</code>（还原自原作 enemy_mpprts_buff_01，见 <code>Docs/系统/PRTS特效还原记录.md</code>）。</div>
 
 <h3>6.2 沿拖尾滚动的流纹图 + 电弧图</h3>
-<p>拖尾 / 激光常用<b>两张可平铺的灰度图</b>：一张拉伸的“流纹图”给整体的流动与明暗，一张脊状的“电弧图”阈值化后给闪电线。关键只有一行：<code>frac(coords.x * 重复次数 − 时间 * 速度)</code>——让图沿拖尾长度重复多次并滚动。再乘上横向包络 <code>pow(sin(y·π), 4)</code>（中间亮、两侧暗），两端用高次幂淡出。</p>
+<p>拖尾和激光常用<b>两张可以无缝平铺的灰度图</b>：一张拉长的“流纹图”，管整体的流动和明暗；一张脊状的“电弧图”，取阈值之后变成一道道闪电线。关键只有一行：<code>frac(coords.x * 重复次数 − 时间 * 速度)</code>，让图沿着拖尾的长度重复很多次，并且不停滚动。再乘上一个横向的“包络” <code>pow(sin(y·π), 4)</code>（中间亮、两边暗），两端用高次幂淡出。</p>
 <div class="demo" data-demo="calTrail"></div>
-<p>把“流纹图重复次数”拖小：纹样变大变慢；把电弧阈值上下限拉近：电弧从柔和变成锐利的线。图要<b>无缝平铺</b>，否则 <code>frac</code> 的接缝处会出现一条固定的竖线。</p>
+<p>把“拖尾重复次数”拖小：花纹变大、变慢；把电弧阈值的上下限拉近：电弧从柔和变成锐利的线。图一定要<b>无缝平铺</b>，不然 <code>frac</code> 取余的接缝处会出现一条固定不动的竖线。</p>
 <pre><code>float bloomFadeout = pow(sin(coords.y * 3.141), 4);                          // 横向包络
 float fade  = tex2D(uImage1, float2(frac(coords.x * 20 - uTime * 5.5), coords.y)).g;
 float elec  = tex2D(uImage2, float2(frac(coords.x * 6  - uTime * 2.5), coords.y)).r;
@@ -416,63 +416,63 @@ float4 electricity = InverseLerp(0.4, 0.5, elec * bloomFadeout) * float4(uColor,
 <section id="s7">
 <h2>7 叠加、混合与常见的坑</h2>
 <h3>7.1 混合方式决定黑底会不会盖住背景</h3>
-<p>同一束光，四种输出 / 混合搭配，结果完全不同。注意：这里是原理示意，公式按 FNA 的预设混合状态写。</p>
+<p>同一束光，用四种不同的输出和混合方式搭配，结果完全不同。注意：这里只是用来讲原理，公式是按 FNA 的预设混合状态写的。</p>
 <div class="demo" data-demo="blend"></div>
 <ul>
-<li><b>预乘加法（rgb = 颜色×强度，alpha = 0）</b>：背景加上光，黑色处什么都不加；这是“发光层”的标准输出。叠很多层会变白，丢失细节——把“叠加层数”拖到 6 看。</li>
-<li><b>AlphaBlend（预乘）</b>：<code>rgb + dst·(1-a)</code>，会让背景被压暗，适合有遮挡关系的烟、碎片、盾面底色。</li>
-<li><b>SourceAlpha 加法 + 已预乘的 rgb</b>：低 alpha 处被乘了两次，发暗。预乘输出就要搭配预乘的混合状态。</li>
-<li><b>黑底不透明</b>：黑色把背景盖住，这就是“特效外面一个黑色长方形”。</li>
+<li><b>预乘加法（rgb = 颜色×强度，alpha = 0）</b>：背景加上光，黑色的地方什么都不加。这是“发光层”的标准输出。缺点是叠很多层会变成一片白，细节丢光，把“叠加层数”拖到 6 就能看到。</li>
+<li><b>AlphaBlend（预乘）</b>：算的是 <code>rgb + dst·(1-a)</code>，会把背景压暗，适合有遮挡关系的东西，比如烟、碎片、盾面的底色。</li>
+<li><b>SourceAlpha 加法 + 已经预乘的 rgb</b>：低 alpha 的地方被乘了两次，会发暗。输出已经预乘过，就要搭配预乘的混合方式。</li>
+<li><b>黑底不透明</b>：黑色把背景盖住，这就是“特效外面套着一个黑色长方形”的来源。</li>
 </ul>
 <h3>7.2 着色器四边形：MagicPixel 不是 1×1</h3>
-<p>靠 <code>TEXCOORD0</code> 的 0~1 铺满四边形算图案的着色器，要求四边形的 uv 真的是 0~1。如果用 <code>TextureAssets.MagicPixel</code> 配 <code>new Rectangle(0,0,1,1)</code> 当源矩形，而 MagicPixel 并不是 1×1，SpriteBatch 给出的 uv 范围只有 0~1/N，图案就被放大到只剩一角。</p>
+<p>有些着色器靠 <code>TEXCOORD0</code> 的 0~1 铺满整个四边形来算图案，这就要求四边形的 uv 真的是 0~1。如果你用 <code>TextureAssets.MagicPixel</code> 配 <code>new Rectangle(0,0,1,1)</code> 当源矩形，而 MagicPixel 其实不是 1×1 的，SpriteBatch 给出的 uv 范围就只有 0~1/N，整个图案就被放大到只剩一个角落。</p>
 <div class="demo" data-demo="magic"></div>
-<div class="callout warn"><b class="h">正确做法</b>四边形用整张贴图（<code>Draw(pixel, 位置, null, …, 缩放 = 目标尺寸 / pixel.Size())</code>，原点也按贴图尺寸算）。纯色矩形可以继续用 1×1 源矩形。独立预览工具里的 MagicPixel 桩如果是 1×1，就看不出这个问题。（本项目踩坑记录 13.33。）</div>
-<h3>7.3 “发光”的三种含义</h3>
+<div class="callout warn"><b class="h">正确做法</b>四边形要用整张贴图来画（<code>Draw(pixel, 位置, null, …, 缩放 = 目标尺寸 / pixel.Size())</code>，原点也按贴图尺寸算）。纯色矩形可以继续用 1×1 的源矩形。如果你用的独立预览工具里 MagicPixel 恰好是 1×1，就看不出这个问题，所以容易漏掉。（本项目踩过的坑，记录在 13.33。）</div>
+<h3>7.3 “发光”其实有三种意思</h3>
 <div class="tw"><table>
-<tr><th>表现</th><th>实际发生什么</th></tr>
-<tr><td>素材自己很亮</td><td>颜色明亮，混合方式不被环境光压暗（加法输出）。</td></tr>
-<tr><td>周围有柔光</td><td>画渐变光晕，或 Bloom 流程。</td></tr>
-<tr><td>周围场景真的被照亮</td><td>必须额外调用 Terraria 的照明（<code>Lighting.AddLight</code> 等），与着色器无关。</td></tr>
+<tr><th>你看到的</th><th>实际是怎么回事</th></tr>
+<tr><td>素材本身很亮</td><td>颜色本身明亮，而且混合方式不会被环境光压暗（用加法输出）。</td></tr>
+<tr><td>周围有一圈柔光</td><td>画一圈渐变的光晕，或者走 Bloom（泛光）流程。</td></tr>
+<tr><td>周围的场景真的被照亮了</td><td>必须另外调用 Terraria 的照明（比如 <code>Lighting.AddLight</code>），这跟着色器没关系。</td></tr>
 </table></div>
 </section>
 
 <!-- ============ 8 ============ -->
 <section id="s8">
-<h2>8 位移（扭曲）控制图 <small>彩色的“乱图”其实是指令</small></h2>
-<p>热浪、冲击波折射这类效果，要<b>重新采样已经画好的场景</b>。控制图告诉着色器“每个像素往哪里取样”：一种编码是 R = 方向角、G = 幅度。第一格那张彩色的环不是最终颜色，而是指令；第三格按它扰动背景。</p>
+<h2>8 位移（扭曲）控制图 <small>那张彩色的“乱图”其实是在下命令</small></h2>
+<p>热浪、冲击波让背景变形这类效果，要<b>重新去取已经画好的场景</b>。控制图的作用，就是告诉着色器“每个像素该去哪儿取样”。有一种编码方式是：R 存方向角，G 存挪动的幅度。第一格那个彩色的圆环不是最终要看的颜色，而是一份“指令”；第三格就是按这份指令把背景扭了一下。</p>
 <div class="demo" data-demo="distort"></div>
 <ul>
-<li>勾上“错误做法”：偏移分量都取同一灰度，所有像素都朝对角线挪——这是“扭曲往奇怪的对角方向走”的常见原因。</li>
-<li>这是一种编码；另一种常见编码是 R/G 分别存 X/Y 位移、0.5 表示不动。<b>别把两种编码混着套。</b></li>
+<li>勾上“错误做法”：两个方向的偏移都取同一个灰度，结果所有像素都朝对角线挪。这就是“扭曲总往奇怪的对角方向走”的常见原因。</li>
+<li>这只是其中一种编码；另一种常见的编码是 R、G 分别存 X、Y 方向的位移，0.5 表示不动。<b>别把两种编码混在一起用。</b></li>
 </ul>
 <pre><code>float angle = tex2D(uImage1, uv).r * 6.28318;      // R：方向
 float amount = tex2D(uImage1, uv).g * uStrength;   // G：幅度
 float2 sampleUv = screenUv + float2(cos(angle), sin(angle)) * amount;</code></pre>
-<div class="src"><b>参考实现：</b>森罗万象 <code>效果/KScreen0.fx</code>、<code>常用攻击弹幕/球形扩散弹幕类/时间停止弹幕.cs</code>（<code>DrawWarp</code> 把 WarpRing 画进独立渲染目标）；星河 <code>Effects/Source/DistortionPulse.fx</code>、<code>DistortSprite.fx</code>。屏幕扭曲需要独立的“场景截图”流程，不能在正在写入的同一张渲染目标上直接读回。</div>
+<div class="src"><b>参考实现：</b>森罗万象 <code>效果/KScreen0.fx</code>、<code>常用攻击弹幕/球形扩散弹幕类/时间停止弹幕.cs</code>（<code>DrawWarp</code> 把 WarpRing 画进独立渲染目标）；星河 <code>Effects/Source/DistortionPulse.fx</code>、<code>DistortSprite.fx</code>。屏幕扭曲得先把场景单独截一张图出来，不能一边往一张渲染目标上画、一边又从它上面读。</div>
 </section>
 
 <div class="part">第三部分——综合实战</div>
 <!-- ============ 9 ============ -->
 <section id="s9">
 <h2>9 实战：刀光、激光、机关与 Boss 护盾 <small>把前面的零件拼起来</small></h2>
-<p>前 8 章是零件。这一章拆几个成品的做法，看它们怎样把零件拼在一起。共同点：<b>每个成品都只是“形状图 + 噪声图 + 色带 + 少量参数”的组合</b>，区别在于乘法、加法和采样坐标怎么安排。</p>
+<p>前面 8 章讲的是“零件”。这一章拆几个做好的成品，看它们是怎么把零件拼起来的。它们有个共同点：<b>每个成品都只是“形状图 + 噪声图 + 色带 + 少量参数”的组合</b>，区别只在乘法、加法怎么排，以及采样坐标怎么取。</p>
 
 <h3>9.1 刀光：形状图 × 噪声图 → 亮度 → 热力图</h3>
-<p>刀光是一条沿挥舞轨迹铺开的网格：U（x）沿拖尾，V（y）横跨拖尾。像素着色器只做四件事：</p>
+<p>刀光是沿着挥舞轨迹铺开的一条网格：U（x）顺着拖尾，V（y）横跨拖尾。像素着色器只做四件事：</p>
 <ol>
-<li><b>形状图</b>给出宽度包络：头部亮、尾部淡出，横向中间实、两侧软。</li>
-<li><b>噪声图</b>沿拖尾滚动（采样坐标 <code>x + uTime</code>），乘进形状图里，让光里有流动的碎光。</li>
-<li>相乘的结果是一个 0~1 的<b>亮度</b>，再加上 <code>lightShift</code> 整体抬亮。</li>
-<li>亮度去查一条<b>热力图（色带）</b>，得到颜色；透明度 = 亮度 × <code>alphaFactor</code>。亮的地方自然白热，暗的地方自然深色。</li>
+<li><b>形状图</b>给出宽度的变化：头部亮、尾部淡出，横向中间实、两边虚。</li>
+<li><b>噪声图</b>沿着拖尾滚动（采样坐标 <code>x + uTime</code>），乘到形状图上，让光里面有流动的碎光。</li>
+<li>乘出来的结果是一个 0~1 的<b>亮度</b>，再加上 <code>lightShift</code> 整体提亮一点。</li>
+<li>用亮度去查一条<b>热力图（色带）</b>，得到颜色；透明度 = 亮度 × <code>alphaFactor</code>。亮的地方自然是白热的，暗的地方自然是深色。</li>
 </ol>
-<p>别忘了“收窄”：把 y 重新映射成 <code>(y - x) / (1 - x)</code>，拖尾末端宽度就收成一个尖。形体始终圆滑，细节只在亮度里。</p>
+<p>别忘了“收窄”：把 y 重新映射成 <code>(y - x) / (1 - x)</code>，拖尾末端的宽度就会收成一个尖。形状本身始终是圆滑的，细节只存在亮度里。</p>
 <div class="demo" data-demo="swoosh"></div>
 <ul>
-<li>依次切到“形状图”“噪声图”“亮度”，看它们怎么乘起来的。</li>
-<li>把“上色方式”换成顶点色：不用热力图，亮度只负责把同一种颜色向白或向黑拉，适合单色刀光。</li>
-<li>把“噪声滚动速度”拖到 0：刀光变成静态的光带，碎光流动感立刻消失。</li>
-<li>改“亮度整体偏移”：偏移越大，形状外的暗部也被抬亮，刀光变“胖”。</li>
+<li>依次切到“形状图”“噪声图”“亮度”，看它们是怎么乘到一起的。</li>
+<li>把“上色方式”换成顶点色：不用热力图，亮度只负责把同一种颜色往白或往黑拉，适合单色的刀光。</li>
+<li>把“噪声滚动速度”拖到 0：刀光变成一条静止的光带，碎光流动的感觉立刻没了。</li>
+<li>调“亮度整体偏移”：偏移越大，形状外面的暗部也被提亮，刀光就会“变胖”。</li>
 </ul>
 <pre><code>float4 getBaseValue(float3 coord) {
     float y = modifyY(coord.xy);                      // 收窄后的横向坐标
@@ -486,9 +486,9 @@ return float4(c.rgb, input.Color.a * light * alphaFactor);</code></pre>
 <div class="src"><b>参考实现：</b>错数螺线前置库（LogSpiralLibrary）<code>Effects/ShaderSwooshEffectUL.fx</code>，有 8 个 Pass：顶点色、武器贴图色、热力图、混合、拖尾位置取色等。本机在 <code>ModSources/特效参考模组/LogSpiralLibrary-master/</code> 与 <code>ModSources/LogSpiralLibrary/</code>。森罗万象 <code>常用贴图资源/刀光图</code>、<code>剑气图</code> 里有现成的形状图可研究。</div>
 
 <h3>9.2 纹理激光：用噪声把横截面的亮线挤向中线</h3>
-<p>第 4 章的等离子激光是纯程序的。纹理激光的思路更省事：拉长的四边形上，<b>先画一层稳定的光束横截面</b>，再叠一层“被噪声挤压过的亮线”。噪声值越大，采样的 y 坐标越被拉向中线（<code>lerp(y, 0.5 ± 0.25, pow(noise/2, dilation))</code>），亮线就被挤成一缕缕向中线汇聚的细丝，并随时间沿光束滑动。</p>
+<p>第 4 章的等离子激光完全是程序算出来的。纹理激光的思路更省事：在拉长的四边形上，<b>先画一层稳定的光束横截面</b>，再叠一层“被噪声挤过的亮线”。噪声值越大，采样的 y 坐标就越被拉向中线（<code>lerp(y, 0.5 ± 0.25, pow(noise/2, dilation))</code>），亮线就被挤成一缕一缕往中线汇聚的细丝，还会随时间顺着光束滑动。</p>
 <div class="demo" data-demo="breach"></div>
-<p>把“膨胀指数”拖大，挤压只发生在噪声很高的少数点上，细丝变少；拖小则到处都被挤，整条光变成密密的亮丝。“横向衰减”控制细丝只在中间有、两侧被 <code>sin^falloff</code> 压掉。</p>
+<p>把“膨胀指数”拖大，只有噪声特别高的少数几个点才会被挤，细丝就变少；拖小，到处都会被挤，整条光变成密密麻麻的亮丝。“横向衰减”决定细丝只出现在中间，两边被 <code>sin^falloff</code> 压掉。</p>
 <pre><code>float offset = tex2D(noiseSampler, float2(stretched.x, (time * 0.4 + uv.y) % 1.0));
 float2 newcoords = float2(stretched.x, lerp(uv.y, 0.5 + sign(uv.y - 0.5) * 0.25, pow(offset / 2, dilation)));
 float3 Color  = tex2D(samplerTex, uv).rgb;                                          // 稳定的横截面
@@ -498,7 +498,7 @@ return float4((Color + Color2) * input.Color, (Color + Color2).x * input.Color.w
 <div class="src"><b>参考实现：</b>星河 <code>Effects/Source/BreachLaser.fx</code>（<code>BreachLaserBloom.fx</code> 是它的泛光版）。原作的采样贴图是一张设计好的渐变图，这里用程序色带代替。</div>
 
 <h3>9.3 机关与符文：噪声位移采样两次，两种颜色叠加</h3>
-<p>想让一块静止的符文 / 机关图“带魔力”：别去动它的轮廓，而是<b>把采样位置偏一下，采两次，各染一种颜色相加</b>。偏移量 = 强度 × <code>sin(噪声·2π + 时间)</code>，两次用的相位和噪声不同，所以两层光影会各自轻轻漂移，叠出重影与流光。把原图保留不动（<code>drawOriginal</code>）就变成“实体符文 + 周围抖动的光”。</p>
+<p>想让一块静止的符文或机关图“带点魔力”，别动它的轮廓，而是<b>把采样位置偏一下，采两次，各染一种颜色再加起来</b>。偏移量 = 强度 × <code>sin(噪声·2π + 时间)</code>，两次用的相位和噪声都不一样，所以两层光影会各自轻轻漂移，叠出重影和流光。把原图原样保留（<code>drawOriginal</code>），就变成“实体的符文，外加周围抖动的光”。</p>
 <div class="demo" data-demo="runes"></div>
 <pre><code>noiseCoords1.x += (intensity * (sin(noiseR1 * TWO_PI + 4 + 0.1 * time) * noiseR2)) / screenWidth;
 noiseCoords1.y += (intensity * (cos(noiseR2 * TWO_PI * 1.1 + 3 + 0.2 * time) * noiseR1)) / screenHeight;
@@ -508,41 +508,41 @@ ret += tex2D(uImage0, noiseCoords2) * color2;</code></pre>
 <div class="src"><b>参考实现：</b>星河 <code>Effects/Source/MoonstoneRunes.fx</code>（月石符文）；同类的“机关 / 屏障”着色器还有 <code>NPCBarrier.fx</code>、<code>OverTileShader.fx</code>、<code>Wiggle.fx</code>、<code>RepeatingChain.fx</code>。符文图在这里用程序画的圆环 + 六角线代替。</div>
 
 <h3>9.4 Boss 护盾：像素化 + 三通道噪声 + 色阶分层</h3>
-<p>这个护盾的“质感”几乎全靠三个后处理一样的小动作：</p>
+<p>这个护盾的质感，几乎全靠三个很像后期处理的小动作：</p>
 <ul>
-<li><b>像素化</b>：<code>st - fmod(st, pixelRes / size)</code>，把采样坐标按格子取整，整个护盾变成大像素。</li>
-<li><b>三通道各自一层噪声</b>：R、G、B 三个通道的噪声用不同的偏移与滚动方向，求平均后再加回去，亮部出现自然的彩色边缘。</li>
-<li><b>色阶分层</b>：<code>final - fmod(final, 0.1)</code>，把连续的亮度量化成几档，像复古像素游戏的调色板。</li>
+<li><b>像素化</b>：<code>st - fmod(st, pixelRes / size)</code>，把采样坐标按格子取整，整个护盾就变成了大像素。</li>
+<li><b>三个通道各用一层噪声</b>：R、G、B 三个通道的噪声用不同的偏移和滚动方向，求平均后再加回去，亮的地方就会出现自然的彩色边缘。</li>
+<li><b>色阶分层</b>：<code>final - fmod(final, 0.1)</code>，把连续的亮度砍成几档，像复古像素游戏的调色板。</li>
 </ul>
-<p>此外用 <code>sin</code> 条纹（<code>shined</code>）做“扫描高光”，边缘按角度用 <code>sin(rot × 8 + time)</code> 把外轮廓挤出起伏。</p>
+<p>另外还用 <code>sin</code> 条纹（<code>shined</code>）做“扫过去的高光”，边缘则按角度用 <code>sin(rot × 8 + time)</code> 把外轮廓挤出起伏。</p>
 <div class="demo" data-demo="brain"></div>
-<p>把“像素化格子”拖到 1、“色阶分层”拖到 0，就是一张光滑的流光球；拖大格子、加大分层步长，立刻有了像素风。<b>像素风特效最省事的做法，是对结果量化，而不是去画像素贴图。</b></p>
+<p>把“像素化格子”拖到 1、“色阶分层”拖到 0，就是一个光滑的流光球；把格子拖大、分层的步长加大，立刻就有了像素风。<b>做像素风特效最省事的办法，不是去画像素贴图，而是把结果“量化”（砍成一档一档）。</b></p>
 <div class="src"><b>参考实现：</b>星河 <code>Effects/Source/BrainShield.fx</code>（脑怪 Boss 的护盾）；同一个 Boss 还有 <code>Neurysm.fx</code>、<code>MyelinChain.fx</code>、<code>ThinkerBody.fx</code> 等。</div>
 
 <h3>9.5 火焰：从“平”到“立体”</h3>
-<p>有一类很常见的火焰着色器，结构很清楚，非常适合学原理：两层分形噪声做总体扰动，再来一层湍流把坐标整体搅一下，用扰动后的坐标去采火焰图；边缘由“底图亮度在 <code>m</code> 附近的一段”决定，颜色是起始色到终点色的纵向渐变，最后加一点辉光。这种写法的结果容易偏“平”，原因也能一眼看出：</p>
+<p>有一类很常见的火焰着色器，结构很清楚，特别适合拿来学原理：用两层分形噪声做整体的扰动，再加一层湍流把坐标整体搅一搅，然后用搅过的坐标去取火焰图；边缘由“底图亮度在 <code>m</code> 附近的一小段”决定，颜色是从起始色到终点色的纵向渐变，最后加一点辉光。这种写法出来的结果容易“偏平”，原因一眼就能看出来：</p>
 <ol>
-<li>颜色只有<b>两色线性渐变</b>，没有“暗处深红、亮处近白”的色带。</li>
-<li>边缘只有一圈柔化，<b>没有亮带</b>（第 3.5 节的 rim）。</li>
-<li>火焰图本身一层，没有第 4 章那样的域扭曲与多频叠加。</li>
+<li>颜色只有<b>两种颜色的线性渐变</b>，没有“暗处深红、亮处近白”那种色带。</li>
+<li>边缘只有一圈柔化，<b>没有亮带</b>（见 3.5 节的 rim）。</li>
+<li>火焰图本身只有一层，没有第 4 章那样的域扭曲和多频叠加。</li>
 </ol>
-<p>勾上下面的“升级版”：只是把颜色换成色带映射，并加了一圈由边缘权重算出的亮带，质感就起来了。参数一点没改。</p>
+<p>勾上下面的“升级版”：只是把颜色换成色带映射，再加一圈由边缘权重算出来的亮带，质感就上来了，参数一点没改。</p>
 <div class="demo" data-demo="flame"></div>
 <div class="src"><b>参考实现：</b>森罗万象 <code>效果/综合火焰着色器一代优化版.fx</code>、<code>火焰着色器*.fx</code>，C# 见 <code>常用特效弹幕/…/暗月飞旋弹幕.cs</code>。边缘阈值 <code>m</code>、<code>n</code> 的默认值取示例值，未实测；火焰图在这里用程序噪声代替。</div>
 <h3>9.6 拖尾与刀光：亮度直接当“色带坐标”</h3>
-<p>一类很省素材的拖尾 / 刀光写法只用 3 种素材：一张<b>形状图</b>、一张<b>静态叠加图</b>、一条 <b>1D 颜色图</b>（红 / 青 / 粉 / 血 / 黄 / 金紫各一条色带）。网格的纹理坐标是 <code>(x, y, z)</code>：x 沿拖尾（取平方根让头部更密）、y 横跨、<b>z 是寿命权重</b>，由 C# 给每个顶点各写一个值。着色器的招数很统一：</p>
+<p>有一类很省素材的拖尾、刀光写法，只用 3 种素材：一张<b>形状图</b>、一张<b>静态叠加图</b>、一条 <b>1D 颜色图</b>（红 / 青 / 粉 / 血 / 黄 / 金紫各一条色带）。网格的纹理坐标是 <code>(x, y, z)</code>：x 顺着拖尾（开平方根让头部更密），y 横跨拖尾，<b>z 是“寿命权重”</b>，由 C# 给每个顶点各写一个值。着色器的套路很统一：</p>
 <ol>
 <li>形状图沿 x 滚动：<code>shape(x + t, y)</code>，t 随寿命走。</li>
-<li>可选地叠一张静态图：<code>+ static(1 - x*5, y)</code>，给拖尾尾端加固定纹理。</li>
-<li>乘寿命权重 z，得到亮度。</li>
-<li><b>亮度当横坐标去查颜色图</b>：<code>colorTex(c.r, 0.5)</code>。<b>换一张颜色图就换一整套配色</b>，着色器一行不用改。</li>
+<li>可以再叠一张静态图：<code>+ static(1 - x*5, y)</code>，给拖尾的尾端加一层固定的花纹。</li>
+<li>乘上寿命权重 z，得到亮度。</li>
+<li><b>拿亮度当横坐标去查颜色图</b>：<code>colorTex(c.r, 0.5)</code>。<b>换一张颜色图，就换了一整套配色</b>，着色器一行都不用改。</li>
 </ol>
-<p>刀光版本更进一步：<code>colorTex(c.r * z, 0.5)</code>——<b>把寿命也乘进色带坐标</b>。刀光刚出现时 z = 1，亮部查到色带的亮端（近白）；随着 z 下降，同样的亮部会依次查到黄、红、暗红，所以刀光淡出时<b>颜色也在冷却</b>，而不只是变透明。下面切到最后一个 Pass，拖“z”看。</p>
+<p>刀光版本更进一步：<code>colorTex(c.r * z, 0.5)</code>，<b>把寿命也乘进色带坐标里</b>。刀光刚出现时 z = 1，亮的地方查到色带的亮端（接近白色）；随着 z 变小，同样亮的地方会依次查到黄、红、暗红，所以刀光淡出的时候，<b>颜色也在跟着冷下来</b>，而不只是变透明。下面切到最后一个 Pass，拖“z”看看。</p>
 <div class="demo" data-demo="mTrail"></div>
 <ul>
-<li>点上方预设（红 / 青 / 粉 / 血 / 黄 / 天顶）：同一套形状，配色立刻换掉。这些色带是按色名近似的，不是原图。</li>
-<li>Pass 选“彩虹拖尾”：颜色图的坐标不再是亮度，而是 <code>x + t*0.5</code>，彩虹沿拖尾滚动；再加 0.7 倍的形状图当白色高光。</li>
-<li>把“静态叠加图强度”拖到 0：尾端的固定纹路消失，拖尾更像纯流光。</li>
+<li>点上面的预设（红 / 青 / 粉 / 血 / 黄 / 天顶）：同一套形状，配色立刻换掉。这些色带是按颜色名字大致画的，不是原图。</li>
+<li>Pass 选“彩虹拖尾”：颜色图的坐标不再是亮度，而是 <code>x + t*0.5</code>，彩虹就顺着拖尾滚动；再加 0.7 倍的形状图当白色高光。</li>
+<li>把“静态叠加图强度”拖到 0：尾端的固定花纹消失，拖尾更像纯粹的流光。</li>
 </ul>
 <pre><code>// Trail.fx
 float4 c = tex2D(uShapeTex, float2(coord.x + t, coord.y));   // 形状图（滚动）
@@ -557,21 +557,21 @@ return c * coord.z;</code></pre>
 <div class="src"><b>参考实现：</b>MEAC <code>Effects/Trail.fx</code>、<code>KnifeLight.fx</code>、<code>ZenithSwordTrail.fx</code>（形状图 + 形状图×第二图，再乘顶点色）；C# 见 <code>DnSpy/MEAC/Items/ModWeapons/LegendSunfury_Proj.cs</code>（顶点 <code>Vector3(sqrt(factor), 0或1, w)</code>，贴图槽 0 = 形状图、1 = 颜色图 <code>Images/KnifeLight/img_color</code>、2 = 静态图）。本机路径 <code>ModSources/dnSpy/MEAC/</code>。</div>
 
 <h3>9.7 彩虹激光：形状图 × 彩虹，再把形状图加回去</h3>
-<p><code>RainbowLaser.fx</code> 的核心三行：<code>c = shape(x + t, y) × rainbow(x + t) × 0.8</code>，再 <code>c += shape × 0.8</code>。第二行把原形状图（灰度）原样加回来，等于<b>在彩色上叠一层白</b>，形状图越亮的地方越偏白——彩虹的光里自然有白热的核。颜色图沿光束滚动 + 形状图跟着滚动，就是流动的彩光。起点的淡入有三档：不淡入、前 2% 线性淡入、前 0.2% 极快淡入（激光从枪口“喷”出来）。</p>
+<p><code>RainbowLaser.fx</code> 的核心就三行：<code>c = shape(x + t, y) × rainbow(x + t) × 0.8</code>，然后 <code>c += shape × 0.8</code>。第二行把原来的形状图（灰度）原样加回来，等于<b>在彩色上再盖一层白</b>，形状图越亮的地方越偏白，所以彩虹的光里自然有一个白热的芯。颜色图沿着光束滚动，形状图也跟着滚动，就是流动的彩光。起点的淡入有三档：不淡入、前 2% 线性淡入、前 0.2% 极快淡入（让激光像从枪口“喷”出来）。</p>
 <div class="demo" data-demo="mLaser"></div>
-<p>把“白色层系数”拖到 0：只剩纯彩虹，发光感立刻没了；把“颜色层系数”拖到 0：只剩灰白的光丝。关掉“彩虹”用单色，就得到一束带白芯的单色激光。</p>
+<p>把“白色层系数”拖到 0：只剩纯彩虹，发光的感觉立刻没了；把“颜色层系数”拖到 0：只剩灰白的光丝。关掉“彩虹”改用单色，就得到一束带白芯的单色激光。</p>
 <pre><code>float4 c = tex2D(uShapeTex, float2(coord.x + t, coord.y));         // 形状图（滚动）
 c *= tex2D(uColorTex, float2(coord.x + t, 0.5)) * 0.8f;            // × 彩虹
 c += tex2D(uShapeTex, float2(coord.x + t, coord.y)) * 0.8f;        // + 白（形状图原样）</code></pre>
 <div class="src"><b>参考实现：</b>MEAC <code>Effects/RainbowLaser.fx</code>；C# 见 <code>Bosses/RSBoss/Projectiles/RSLaser*.cs</code>。</div>
 
 <h3>9.8 火焰：<code>|sin(噪声 × 频率 + 时间)|</code> 做等值线</h3>
-<p><code>Fire.fx</code> 只有 4 行，却很有意思。它不直接用噪声的亮度，而是：<code>a = |sin(n × uTi + 时间)|</code>——噪声被“折”成了一圈圈等值线（n 在某些值上 a = 1，另一些值上 a = 0），随时间相位推移，这些线就像火舌一样升起、合并、消失。再减去 <code>(1 - y) × (1 - uH)</code>，让火焰沿高度衰减，最后用 a 去查颜色图。</p>
+<p><code>Fire.fx</code> 一共才 4 行，却很有意思。它不直接用噪声的亮度，而是算 <code>a = |sin(n × uTi + 时间)|</code>：噪声被“折”成了一圈一圈的等高线（n 取某些值时 a = 1，取另一些值时 a = 0），随着时间推移相位，这些线就像火舌一样升起、合并、消失。再减掉 <code>(1 - y) × (1 - uH)</code>，让火焰越往上越弱，最后用 a 去查颜色图。</p>
 <div class="demo" data-demo="mFire"></div>
 <ul>
-<li>切到“a：条纹灰度”看到的是一圈圈同心的亮暗纹，那是 <code>|sin|</code> 的功劳；颜色图把它们染成火。</li>
-<li>把“噪声频率 uTi”拖大：条纹变密，火舌细碎；拖小：大团的翻涌。</li>
-<li>换预设：蓝焰、紫焰只是换色带。原作没有形体遮罩，由精灵的形状来限定；这里套了一个柱形遮罩方便观察。</li>
+<li>切到“a：条纹灰度”，你看到的是一圈圈同心的亮暗条纹，这是 <code>|sin|</code> 的功劳；颜色图再把它们染成火的颜色。</li>
+<li>把“噪声频率 uTi”拖大：条纹变密，火舌变得细碎；拖小：变成大团大团的翻涌。</li>
+<li>换预设：蓝焰、紫焰只是换了一条色带。原作没有形状遮罩，是靠精灵本身的形状来限定范围；这里为了方便观察，套了一个柱形遮罩。</li>
 </ul>
 <pre><code>float4 color = tex2D(uImage0, float2(coords.x, coords.y + uTime2));   // 噪声图，纵向滚动
 float a = abs(sin(color.r * uTi + uTime1));                           // 折成等值线
@@ -580,19 +580,19 @@ return tex2D(uImage1, float2(clamp(a, 0, 1), 0.5f));                  // 查颜�
 <div class="src"><b>参考实现：</b>MEAC <code>Effects/Fire.fx</code>，C# 见 <code>Bosses/EoL/Projectiles/EoLFire.cs</code>、<code>SolarProminence.cs</code>。</div>
 
 <h3>9.9 漩涡：极坐标取样 + 旋转滞后 + 环形窗口</h3>
-<p><code>Vortex.fx</code> 用极坐标把一张噪声图“卷”成漩涡：纹理的 x 对应角度、y 对应半径；再把角度加上 <code>半径 × Rotation</code>，外圈比内圈转得更滞后，纹路就被拧成螺旋；y 加上时间就是向外流。<code>pow(噪声, Exponent) × Multi</code> 提高对比，最后乘一个<b>环形窗口</b> <code>smoothstep(Width, 0, |半径 − WidthCenter| × 5)</code>，只留下半径附近的一圈，外面和中心都淡掉。上色用 <code>colorize</code>：亮度低于 0.5 从黑渐变到色调，高于 0.5 从色调渐变到白——和色带映射是同一个思路，只是色带由一个色调参数现算出来。</p>
+<p><code>Vortex.fx</code> 用极坐标把一张噪声图“卷”成漩涡：纹理的 x 对应角度，y 对应半径；再把角度加上 <code>半径 × Rotation</code>，外圈就比内圈转得慢，纹路被拧成螺旋；y 加上时间就是向外流。<code>pow(噪声, Exponent) × Multi</code> 用来加大对比，最后乘一个<b>环形窗口</b> <code>smoothstep(Width, 0, |半径 − WidthCenter| × 5)</code>，只留下半径附近的一圈，外面和中心都淡掉。上色用的是 <code>colorize</code>：亮度低于 0.5 时从黑渐变到色调，高于 0.5 时从色调渐变到白，和色带映射是同一个思路，只是色带是由一个“色调”参数现算出来的。</p>
 <div class="demo" data-demo="mVortex"></div>
-<div class="callout warn"><b class="h">移植说明</b>原作噪声图的 x 是角度（图本身首尾无缝）。网页里用 <code>(cos, sin)</code> 把角度“绕圆”再取噪声，保证没有接缝，效果近似但不相同。</div>
+<div class="callout warn"><b class="h">移植说明</b>原作的噪声图，x 方向就是角度（图本身首尾是接上的）。网页里改用 <code>(cos, sin)</code> 把角度“绕成一圈”再去取噪声，这样保证没有接缝，效果接近但不完全一样。</div>
 <div class="src"><b>参考实现：</b>MEAC <code>Effects/Vortex.fx</code>；同目录的 <code>Sun.fx</code>、<code>Colorize.fx</code>、<code>AlphaDissolve.fx</code> 也值得看。</div>
 
-<h3>9.10 一个可顺手偷的小技巧：用顶点色 alpha 当溶解进度</h3>
-<p>有一种只有三行的溶解着色器：<code>a = smoothstep(-0.1, 0.1, n - drawColor.a)</code>，其中 <code>n</code> 是噪声（坐标乘 0.3 放大纹样），<code>drawColor.a</code> 是顶点色的透明度。<b>让透明度当溶解进度</b>：原本用来“淡出”的 alpha，被改成了“消失阈值”，于是任何用透明度做淡出的特效，都可以直接换成噪声溶解，C# 侧一行都不用改。</p>
+<h3>9.10 一个顺手就能用的小技巧：拿顶点色的 alpha 当溶解进度</h3>
+<p>有一种溶解着色器只要三行：<code>a = smoothstep(-0.1, 0.1, n - drawColor.a)</code>，其中 <code>n</code> 是噪声（坐标乘 0.3 把花纹放大），<code>drawColor.a</code> 是顶点色的透明度。<b>让透明度来当溶解进度</b>：本来用来“淡出”的 alpha，被改成了“消失的阈值”，于是任何本来靠透明度做淡出的特效，都能直接换成噪声溶解，C# 那边一行都不用改。</p>
 
 </section>
 
 <div class="part">第四部分——接入游戏</div>
 <section id="s10">
-<h2>10 接进游戏 <small>tModLoader 实操清单</small></h2>
+<h2>10 接进游戏 <small>tModLoader 里要做的事</small></h2>
 <h3>10.1 绑纹理、设参数、开批次</h3>
 <pre><code>// 噪声图放进纹理槽 1（槽 0 由 SpriteBatch 绑定），噪声必须能平铺 → Wrap
 Main.instance.GraphicsDevice.Textures[1] = noiseTexture;
@@ -607,35 +607,35 @@ sb.Begin(SpriteSortMode.Immediate, BlendState.Additive, SamplerState.LinearClamp
 sb.Draw(…);
 sb.End();      // 然后恢复调用者需要的批次状态</code></pre>
 <ul>
-<li>形体遮罩 Clamp，噪声 Wrap；数据图保持线性，不要被当作 sRGB 颜色处理。</li>
-<li>用 <code>MiscShaderData</code> 注册的着色器用 <code>GameShaders.Misc["名字"].Apply()</code>；直接用 <code>Effect</code> 的话传给 <code>SpriteBatch.Begin</code>。两种做法都常见，按项目习惯选。</li>
-<li>运行时生成的贴图要在主线程创建，卸载时回主线程释放；放在一个集中的类里管理（本项目是 <code>Common/Graphics/ProceduralTextures.cs</code>）。</li>
-<li>顶点坐标、世界坐标、屏幕坐标保持一致，不要重复减去屏幕位置。</li>
-<li>大面积透明叠加的开销不能只按粒子数量判断；同类特效集中批量绘制。</li>
+<li>形状遮罩用 Clamp，噪声用 Wrap；数据图要保持线性，别被当成 sRGB 颜色去处理。</li>
+<li>用 <code>MiscShaderData</code> 注册的着色器，用 <code>GameShaders.Misc["名字"].Apply()</code> 来用；直接用 <code>Effect</code> 的话，就传给 <code>SpriteBatch.Begin</code>。两种做法都常见，看你项目里的习惯选一种。</li>
+<li>运行时生成的贴图要在主线程里创建，卸载时也要回到主线程释放；最好放在一个专门的类里统一管理（本项目是 <code>Common/Graphics/ProceduralTextures.cs</code>）。</li>
+<li>顶点坐标、世界坐标、屏幕坐标要保持一致，别重复减去屏幕位置。</li>
+<li>大面积的透明叠加很吃性能，不能只看粒子数量；同类的特效尽量集中批量绘制。</li>
 </ul>
 <h3>10.2 着色器怎么编译</h3>
 <ul>
-<li>EasyXnb 把 <code>.fx</code> 编成 <code>.xnb</code>（本项目：在 <code>Effects/</code> 下运行 <code>EasyXnb.exe</code>；<code>.fx</code> 不打包）。EasyXnb <b>不支持 <code>#include</code></b>，几个着色器共用的噪声函数只能复制，并标注“公共部分”。</li>
-<li>个别着色器（例如 3D 模型描边）EasyXnb 编出来效果不对，改用 Windows SDK 的 fxc 编译（<code>Tools/Shaders/CompileFxc.ps1</code>）。</li>
-<li>像素着色器通常用 <code>ps_2_0</code> / <code>ps_3_0</code>；循环次数要是常量，不能依赖运行时变量。</li>
+<li>EasyXnb 能把 <code>.fx</code> 编成 <code>.xnb</code>（本项目的做法：在 <code>Effects/</code> 目录下运行 <code>EasyXnb.exe</code>；<code>.fx</code> 本身不打进包里）。EasyXnb <b>不支持 <code>#include</code></b>，所以几个着色器共用的噪声函数只能复制粘贴，并且标注一下“公共部分”。</li>
+<li>个别着色器（比如 3D 模型描边）用 EasyXnb 编出来效果不对，就改用 Windows SDK 里的 fxc 来编译（<code>Tools/Shaders/CompileFxc.ps1</code>）。</li>
+<li>像素着色器一般用 <code>ps_2_0</code> / <code>ps_3_0</code>；循环的次数必须是常量，不能取决于运行时才知道的变量。</li>
 </ul>
-<h3>10.3 遇到问题先检查什么</h3>
+<h3>10.3 出问题了，先看这几处</h3>
 <div class="tw"><table>
-<tr><th>看到的问题</th><th>常见原因</th><th>优先怎么改</th></tr>
-<tr><td>黑色长方形盖住背景</td><td>RGB 黑底但 Alpha 不透明，或混合不匹配</td><td>分开看 RGB 和 Alpha，明确灰度如何变成覆盖度</td></tr>
-<tr><td>外发光像粗描边</td><td>边缘太硬、亮区太宽</td><td>窄亮核配弱外晕，边缘要有柔和衰减</td></tr>
-<tr><td>能量糊成一团白</td><td>同位置亮层太多、亮度无上限</td><td>先减外晕与重复层，再增强少量局部高亮</td></tr>
-<tr><td>细节全看不出来</td><td>被模糊、缩小或整体提亮抹平</td><td>在实际显示尺寸检查，保留中尺度结构</td></tr>
-<tr><td>纹理有固定接缝</td><td>素材不平铺，或 <code>frac</code>/极坐标在边界跳变</td><td>修平铺、检查 Wrap 与极坐标接缝</td></tr>
-<tr><td>纹样像几条机械转动的曲线</td><td>只有整体旋转，没有内部形变</td><td>两层连续采样 + 域扭曲</td></tr>
-<tr><td>拖尾边缘歪歪扭扭</td><td>把大幅噪声直接加到路径顶点</td><td>路径保持圆滑，只扰动内部纹理</td></tr>
-<tr><td>扭曲往对角线走</td><td>两个方向分量取了同一个灰度</td><td>不同偏移采样，或使用明确的方向编码（第 8 章）</td></tr>
-<tr><td>溶解像整片淡掉 / 退不净</td><td>只减整体 Alpha，或噪声值域太窄</td><td>阈值控制区域，最后越过完整数值范围（第 3 章）</td></tr>
-<tr><td>着色器画面缩成一角</td><td>MagicPixel 用了 1×1 源矩形</td><td>第 7.2 节</td></tr>
-<tr><td>看起来发光但场景仍暗</td><td>只有图像发亮，没有场景照明</td><td>另行调用 Terraria 照明</td></tr>
+<tr><th>你看到的问题</th><th>多半是因为</th><th>先这样改</th></tr>
+<tr><td>黑色长方形盖住了背景</td><td>RGB 是黑底，但 Alpha 不透明；或者混合方式没对上</td><td>把 RGB 和 Alpha 分开看，想清楚灰度到底怎么变成“盖住多少”</td></tr>
+<tr><td>外发光看起来像一圈粗描边</td><td>边缘太硬、发亮的区域太宽</td><td>亮的核心做窄一点，外面配一圈弱的光晕，边缘要慢慢衰减</td></tr>
+<tr><td>能量糊成一团白</td><td>同一个位置叠的亮层太多，亮度又没有上限</td><td>先减掉外晕和重复的层，再给少数几处加强高亮</td></tr>
+<tr><td>细节全看不出来</td><td>被模糊、被缩小，或者整体提亮后抹平了</td><td>按实际显示的大小来检查，保留中等大小的结构</td></tr>
+<tr><td>纹理上有一条固定的接缝</td><td>素材没做成无缝平铺，或者 <code>frac</code> / 极坐标在边界处跳变</td><td>把平铺修好，检查 Wrap 设置和极坐标的接缝</td></tr>
+<tr><td>花纹像几条机械转动的曲线</td><td>只有整体的旋转，没有内部的变形</td><td>用两层连续采样，再加域扭曲</td></tr>
+<tr><td>拖尾边缘歪歪扭扭</td><td>把幅度很大的噪声直接加在了路径的顶点上</td><td>路径保持圆滑，只去扰动内部的纹理</td></tr>
+<tr><td>扭曲总往对角线走</td><td>两个方向的偏移取了同一个灰度</td><td>两个方向分别采样，或者用明确的方向编码（第 8 章）</td></tr>
+<tr><td>溶解像整片淡掉，或者退不干净</td><td>只是在减整体的 Alpha，或者噪声的数值范围太窄</td><td>用阈值控制哪些区域消失，最后让阈值越过噪声的整个数值范围（第 3 章）</td></tr>
+<tr><td>着色器的画面缩成了一个角</td><td>MagicPixel 用了 1×1 的源矩形</td><td>看第 7.2 节</td></tr>
+<tr><td>看起来在发光，但周围场景还是暗的</td><td>只有图像本身亮，没有给场景加照明</td><td>另外调用 Terraria 的照明</td></tr>
 </table></div>
-<h3>10.4 自己做一套素材：交付时写清楚什么</h3>
-<p>交付 PNG 同时附一段说明：它控制什么、数据放哪个通道、什么数值代表无作用、能否平铺、预期流动方向、怎样搭配。模板：</p>
+<h3>10.4 自己做一套素材：交出去的时候要写清楚什么</h3>
+<p>把 PNG 交给别人用的时候，最好附上一段说明：这张图控制什么、数据放在哪个通道、哪个数值表示“没有作用”、能不能平铺、预期往哪个方向流、该怎么搭配别的图。可以照着下面这个模板写：</p>
 <pre><code>名称：Shield_Flow_A
 用途：护盾内部流纹，不负责最终盾面轮廓
 尺寸：512 × 512
@@ -645,7 +645,7 @@ sb.End();      // 然后恢复调用者需要的批次状态</code></pre>
 中性值：黑色表示无流纹贡献
 搭配：独立壳面遮罩；细亮边；低亮度外晕
 验收：小尺寸无明显接缝，缩小后仍有中尺度纹理</code></pre>
-<p>第一轮建议只做四张基础图——柔和遮罩、可平铺低频噪声、有方向的流纹、横截面渐变——并能分别解释每张的职责，再扩展。</p>
+<p>第一轮建议只做四张基础图：柔和的遮罩、可平铺的低频噪声、带方向的流纹、横截面渐变。能分别说清每一张是干什么的，再去扩展更多。</p>
 <h3>10.5 去哪里抄：按技术分类的本机参考</h3>
 <div class="tw"><table>
 <tr><th>技术</th><th>去哪里看</th></tr>
@@ -660,9 +660,9 @@ sb.End();      // 然后恢复调用者需要的批次状态</code></pre>
 <tr><td>色带 / 渐变</td><td>星河 <code>PaletteCorrection.fx</code>、<code>GradientDistortion.fx</code>；森罗万象 <code>彩色渐变.fx</code></td></tr>
 <tr><td>屏幕扭曲</td><td>森罗万象 <code>KScreen0.fx</code>；星河 <code>DistortionPulse.fx</code>、<code>DistortSprite.fx</code>；灵灾 <code>BasicTextureDistortionShader.fx</code></td></tr>
 </table></div>
-<p>这些原版贴图只作本机研究参考，<b>不要复制进自己的仓库或发布</b>；本页的示例图全部程序生成，需要时用同样的思路自己画 / 自己算。</p>
+<p>这些原版贴图只用来在本机做研究参考，<b>不要复制进自己的仓库，也不要发布</b>；本页的示例图全部是程序生成的，需要的时候用同样的思路自己画、自己算就行。</p>
 <div class="callout ok"><b class="h">一页纸配方</b>
-① 先想清楚“形体”和“质感”要分开：形体用 SDF 遮罩，质感用噪声。② 选噪声的“性格”：云状、颗粒、细胞、拉伸、脊状。③ 用阈值（侵蚀 / 溶解 / 时间图）或偏移（域扭曲 / 位移）使用它。④ 用色带上色，亮端留白。⑤ 用预乘加法输出（发光）或 AlphaBlend（有遮挡）。⑥ 接进游戏：Wrap / Clamp、Immediate 批次、恢复状态。
+① 先想清楚：“形状”和“质感”要分开，形状用 SDF 遮罩，质感用噪声。② 挑一种噪声：云状、颗粒、细胞、拉伸、脊状，看你想要什么味道。③ 用阈值（侵蚀 / 溶解 / 时间图）或者偏移（域扭曲 / 位移）把噪声用起来。④ 用色带上色，最亮的一头留白。⑤ 输出时，发光就用预乘加法，有遮挡关系就用 AlphaBlend。⑥ 接进游戏：Wrap / Clamp 别弄反，用 Immediate 批次，用完恢复状态。
 </div>
 </section>
 
