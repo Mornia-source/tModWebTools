@@ -93,6 +93,8 @@ window.__TWT_ES = {
   "settings.langEn": "English",
   "settings.langEs": "Español",
   "settings.themeTitle": "Color del tema",
+  "settings.themeForced": "Durante la Navidad todo el sitio usa el tema navideño y no se puede cambiar. Después volverá tu color.",
+  "settings.themeChristmas": "Navidad",
   "settings.themeEmerald": "Esmeralda",
   "settings.themeOcean": "Océano",
   "settings.themeViolet": "Violeta",

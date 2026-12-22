@@ -228,6 +228,8 @@
     "settings.langEn": "English",
     "settings.langEs": "Español",
     "settings.themeTitle": "主题色",
+    "settings.themeForced": "圣诞节期间全站统一使用圣诞主题，暂时不能切换；节后会恢复你原来的主题色。",
+    "settings.themeChristmas": "圣诞",
     "settings.themeEmerald": "翠绿",
     "settings.themeOcean": "海蓝",
     "settings.themeViolet": "紫罗兰",
@@ -803,6 +805,8 @@
     "settings.langEn": "English",
     "settings.langEs": "Español",
     "settings.themeTitle": "Theme color",
+    "settings.themeForced": "During the Christmas holiday the whole site uses the Christmas theme and it cannot be changed. Your own theme color comes back afterwards.",
+    "settings.themeChristmas": "Christmas",
     "settings.themeEmerald": "Emerald",
     "settings.themeOcean": "Ocean",
     "settings.themeViolet": "Violet",
@@ -1283,8 +1287,9 @@
     apply(document);
   }
 
-  // 设置页手动选择主题：写入存储并记下“手动选择”标记（强制期间保存选择，节后生效）
+  // 设置页手动选择主题：写入存储并记下“手动选择”标记。节日强制主题期间不允许切换。
   function setTheme(name) {
+    if (THEME.FORCE) return;
     var th = THEME.RE.test(name) ? name : THEME.DEFAULT;
     try {
       localStorage.setItem(THEME_KEY, th);

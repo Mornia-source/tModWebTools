@@ -15,10 +15,16 @@
   }
 
   function syncThemeSwatches() {
-    // 显示用户自己的选择（节日强制主题期间也显示自己选的）
-    var th = I.getChosenTheme ? I.getChosenTheme() : I.getTheme();
+    // 节日强制主题期间：选中节日色块，其余禁用
+    var forced = I.forcedTheme;
+    var th = forced || (I.getChosenTheme ? I.getChosenTheme() : I.getTheme());
+    var hint = document.getElementById("themeForceHint");
+    if (hint) hint.hidden = !forced;
     document.querySelectorAll("#themeSwatches .settingsSwatch").forEach(function (b) {
-      var on = b.getAttribute("data-theme") === th;
+      var name = b.getAttribute("data-theme");
+      var on = name === th;
+      if (name === "christmas") b.hidden = forced !== "christmas";
+      b.disabled = !!forced && !on;
       b.setAttribute("aria-pressed", on ? "true" : "false");
     });
   }

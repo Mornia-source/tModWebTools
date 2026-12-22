@@ -10,8 +10,8 @@
   var THEME_RE = /^(emerald|ocean|violet|amber|rose|teal)$/;
   // 默认主题
   var DEFAULT_THEME = "emerald";
-  // 节日期间强制使用的主题（为空则不强制）。节日主题样式写在 trthemes.css，并加入 THEME_RE。
-  var FORCE_THEME = "";
+  // 节日期间强制使用的主题（为空则不强制）。节日主题样式写在 trthemes.css；节后置空即恢复用户原来的主题。
+  var FORCE_THEME = "christmas";
 
   // 用户自己选择（或默认）的主题，不受强制影响。
   // 只有在设置页手动选择过（themeChosen=1）才使用存储值；旧版会自动把 emerald 写入存储，故视为未选择。
@@ -73,4 +73,10 @@
     document.documentElement.setAttribute("lang", lang === "zh-CN" ? "zh-CN" : lang === "es" ? "es" : "en");
   } catch (_) {}
   document.documentElement.setAttribute("data-trtheme", window.TWT_THEME.current());
+
+  if (FORCE_THEME === "christmas") {
+    var snow = document.createElement("script");
+    snow.src = "/trtools/js/christmas.js";
+    document.head.appendChild(snow);
+  }
 })();

@@ -48,7 +48,9 @@
 
         <section class="card panel" style="margin-top:16px">
           <div class="sectionTitle" data-i18n="settings.themeTitle">主题色</div>
+          <div class="hint" id="themeForceHint" hidden style="margin:0 0 10px" data-i18n="settings.themeForced">圣诞节期间全站统一使用圣诞主题，暂时不能切换；节后会恢复你原来的主题色。</div>
           <div class="settingsSwatchRow" id="themeSwatches" role="group" data-i18n-aria="settings.themeTitle" aria-label="主题色">
+            <button type="button" class="settingsSwatch settingsSwatch--christmas" data-theme="christmas" title="圣诞" aria-pressed="false" data-i18n-title="settings.themeChristmas" hidden></button>
             <button type="button" class="settingsSwatch" data-theme="emerald" style="background:#3bbf7a" title="Emerald" aria-pressed="false" data-i18n-title="settings.themeEmerald"></button>
             <button type="button" class="settingsSwatch" data-theme="ocean" style="background:#2563eb" title="Ocean" aria-pressed="false" data-i18n-title="settings.themeOcean"></button>
             <button type="button" class="settingsSwatch" data-theme="violet" style="background:#8b5cf6" title="Violet" aria-pressed="false" data-i18n-title="settings.themeViolet"></button>
