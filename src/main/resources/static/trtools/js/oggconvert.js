@@ -111,10 +111,26 @@ function refreshList() {
   });
 }
 
+// 常见扩展名之外的音频/视频（如 opus、mp4）按 MIME 放行；歌词、图片等直接忽略
+function isAudioLike(file) {
+  return ACCEPT_EXT.has(extOf(file.name)) || /^(audio|video)\//.test(file.type || "");
+}
+
 function addFiles(fileList) {
-  const next = Array.from(fileList || []);
-  queue.push(...next);
+  const all = Array.from(fileList || []);
+  const skipped = all.filter((f) => !isAudioLike(f));
+  queue.push(...all.filter(isAudioLike));
+  setStatus(skipped.length ? twtT("ogg.skipped", { names: skipped.map((f) => f.name).join(", ") }) : "");
   refreshList();
+}
+
+// 解码失败后的实例状态不可靠，丢掉重建（核心文件走浏览器缓存）
+function resetFfmpeg() {
+  try {
+    ffmpegInst?.terminate();
+  } catch (_) {}
+  ffmpegInst = null;
+  loadPromise = null;
 }
 
 async function ensureFfmpeg() {
@@ -166,7 +182,8 @@ async function convertAll() {
   refs.log.textContent = "";
 
   try {
-    const ffmpeg = await ensureFfmpeg();
+    let ffmpeg = await ensureFfmpeg();
+    const failed = [];
     const strip = refs.stripMeta.checked;
     const total = queue.length;
 
@@ -198,8 +215,20 @@ async function convertAll() {
       }
       args.push(outName);
 
-      await ffmpeg.exec(args);
-      const data = await ffmpeg.readFile(outName);
+      const code = await ffmpeg.exec(args);
+      let data = null;
+      if (code === 0) {
+        try {
+          data = await ffmpeg.readFile(outName);
+        } catch (_) {}
+      }
+      if (!data || !data.length) {
+        failed.push(file.name);
+        logLine(`[error] ${twtT("ogg.badFile", { name: file.name })}`);
+        resetFfmpeg();
+        if (i + 1 < total) ffmpeg = await ensureFfmpeg();
+        continue;
+      }
       try {
         await ffmpeg.deleteFile(inName);
       } catch (_) {}
@@ -214,8 +243,10 @@ async function convertAll() {
       setProgress(((i + 1) / total) * 100);
     }
 
-    setStatus(twtT("ogg.doneN", { n: lastOutputs.length }));
-    refs.btnZip.disabled = false;
+    const done = lastOutputs.length ? twtT("ogg.doneN", { n: lastOutputs.length }) : "";
+    const bad = failed.length ? twtT("ogg.failedList", { names: failed.join(", ") }) : "";
+    setStatus([done, bad].filter(Boolean).join(" "));
+    refs.btnZip.disabled = lastOutputs.length === 0;
     renderDownloadLinks();
   } catch (err) {
     logLine(`[error] ${err?.message || err}`);
